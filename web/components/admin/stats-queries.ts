@@ -5,5 +5,6 @@ export const statsKeys = {
   listeners: (range: string) => ['stats', 'listeners', range] as const,
   audience: (range: string) => ['stats', 'audience', range] as const,
   connections: () => ['stats', 'connections'] as const,
+  listenerHistory: (range: string, search: string) => ['stats', 'listener-history', range, search] as const,
   system: () => ['stats', 'system'] as const,
 };

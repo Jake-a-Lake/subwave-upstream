@@ -178,6 +178,70 @@ export interface ConnectionsResponse {
   error?: string;
 }
 
+export interface ListenerSession {
+  id: string;
+  ip: string;
+  mount: string;
+  userAgent: string;
+  startedAt: string;
+  lastSeenAt: string;
+  endedAt: string | null;
+  durationSeconds: number;
+  connections: number;
+  active: boolean;
+  country?: string;
+  countrySource?: 'beacon' | 'geoip';
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface ListenerLocationRollup {
+  key: string;
+  country?: string;
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+  sessions: number;
+  activeSessions: number;
+  uniqueIps: number;
+  listenSeconds: number;
+  lastSeenAt: string;
+}
+
+export interface ListenerIpRollup {
+  ip: string;
+  country?: string;
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+  sessions: number;
+  activeSessions: number;
+  listenSeconds: number;
+  lastSeenAt: string;
+  devices: string[];
+}
+
+export interface ListenerHistoryResponse {
+  sinceMinutes?: number;
+  summary?: {
+    totalSessions: number;
+    activeSessions: number;
+    uniqueIps: number;
+    totalListenSeconds: number;
+    countries: number;
+    cities: number;
+  };
+  byLocation?: ListenerLocationRollup[];
+  byIp?: ListenerIpRollup[];
+  sessions?: ListenerSession[];
+  geoip?: { source: string; path: string; ok: boolean; error?: string };
+  error?: string;
+}
+
 export interface ContainerUsage {
   name: string;
   service: string;

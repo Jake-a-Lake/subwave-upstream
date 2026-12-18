@@ -1,4 +1,4 @@
-name: Build custom controller
+name: Build custom controller and web
 
 on:
   push:
@@ -9,15 +9,23 @@ on:
       tag:
         description: Image tag to push
         required: false
-        default: v1.37.0-custom
+        default: v1.37.0-custom.2
 
 permissions:
   contents: read
   packages: write
 
 jobs:
-  controller:
+  images:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: subwave-controller
+            dockerfile: docker/Dockerfile.controller
+          - image: subwave-web
+            dockerfile: web/Dockerfile
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,13 +42,13 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/Dockerfile.controller
+          file: ${{ matrix.dockerfile }}
           platforms: linux/amd64
           build-args: |
-            SUBWAVE_BUILD_VERSION=${{ inputs.tag || 'v1.37.0-custom' }}
+            SUBWAVE_BUILD_VERSION=${{ inputs.tag || 'v1.37.0-custom.2' }}
           push: true
           tags: |
-            ghcr.io/jake-a-lake/subwave-controller:${{ inputs.tag || 'v1.37.0-custom' }}
-            ghcr.io/jake-a-lake/subwave-controller:latest
-          cache-from: type=gha,scope=subwave-controller
-          cache-to: type=gha,scope=subwave-controller,mode=max
+            ghcr.io/jake-a-lake/${{ matrix.image }}:${{ inputs.tag || 'v1.37.0-custom.2' }}
+            ghcr.io/jake-a-lake/${{ matrix.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max

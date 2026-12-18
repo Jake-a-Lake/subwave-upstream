@@ -26,7 +26,8 @@ import { ScrollArea } from '../../ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Bar, Cell, CellGrid, DurationBar, Hint, LABEL, MetricCell, NOTE, Panel, SUB, Section } from './parts';
 import { fmtAvg, fmtInt, fmtShare } from './format';
-import type { AudienceResponse, ConnectionsResponse } from './types';
+import { ListenerHistory } from './ListenerHistory';
+import type { AudienceResponse, ConnectionsResponse, ListenerHistoryResponse } from './types';
 
 export const RANGE_OPTIONS = [
   { id: '1440', label: '24h' },
@@ -323,7 +324,20 @@ function ConnectedNow({ connections }: { connections: ConnectionsResponse | null
   );
 }
 
-export function Listening({ range, onRange, rangeLabel, samples, listenersLoaded, audience, connections }: {
+export function Listening({
+  range,
+  onRange,
+  rangeLabel,
+  samples,
+  listenersLoaded,
+  audience,
+  connections,
+  history = null,
+  historyRange = '1440',
+  onHistoryRange,
+  historySearch = '',
+  onHistorySearch,
+}: {
   range: string;
   onRange: (id: string) => void;
   rangeLabel: string;
@@ -331,6 +345,11 @@ export function Listening({ range, onRange, rangeLabel, samples, listenersLoaded
   listenersLoaded: boolean;
   audience: AudienceResponse | null;
   connections: ConnectionsResponse | null;
+  history?: ListenerHistoryResponse | null;
+  historyRange?: string;
+  onHistoryRange?: (id: string) => void;
+  historySearch?: string;
+  onHistorySearch?: (value: string) => void;
 }) {
   const counts = samples.map(s => s.count);
   const peak = counts.length ? Math.max(...counts) : null;
@@ -385,6 +404,16 @@ export function Listening({ range, onRange, rangeLabel, samples, listenersLoaded
           <ConnectedNow connections={connections} />
         </CellGrid>
       </Panel>
+
+      {onHistoryRange && onHistorySearch && (
+        <ListenerHistory
+          history={history}
+          range={historyRange}
+          onRange={onHistoryRange}
+          search={historySearch}
+          onSearch={onHistorySearch}
+        />
+      )}
     </Section>
   );
 }

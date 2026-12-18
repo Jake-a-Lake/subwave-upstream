@@ -93,11 +93,17 @@ export function normalizeLookupIp(raw: unknown): string {
   return mapped ? mapped[1] : ip;
 }
 
-// ISO alpha-2 for an IP, or undefined. Never throws. `registered_country` is
-// the documented fallback for an address mapped to a registrant but no
-// location. Returns the database's string verbatim — the country-code rule
-// lives in listener-country.ts.
-export function lookupCountry(rawIp: string): string | undefined {
+export interface GeoLocation {
+  country?: string;
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+// Lookup country, region, city, and coordinates for an IP from the MMDB.
+// Never throws; returns undefined when unconfigured or unmapped.
+export function lookupLocation(rawIp: string): GeoLocation | undefined {
   const path = geoipDbPath();
   if (!path) {
     opened = null; // a cleared setting must release the buffer, not keep serving it
@@ -109,13 +115,34 @@ export function lookupCountry(rawIp: string): string | undefined {
   const ip = normalizeLookupIp(rawIp);
   if (!ip) return undefined;
   try {
-    const res = reader.get(ip);
-    const code = res?.country?.iso_code || res?.registered_country?.iso_code;
-    return typeof code === 'string' ? code : undefined;
+    const res = reader.get(ip) as CityResponse | CountryResponse | null;
+    if (!res) return undefined;
+    const countryRaw = res.country?.iso_code || res.registered_country?.iso_code;
+    const country = typeof countryRaw === 'string' ? countryRaw : undefined;
+    const cityRes = res as CityResponse;
+    const regionRaw = cityRes.subdivisions?.[0]?.names?.en || cityRes.subdivisions?.[0]?.iso_code;
+    const cityRaw = cityRes.city?.names?.en;
+    const lat = cityRes.location?.latitude;
+    const lon = cityRes.location?.longitude;
+    const out: GeoLocation = {};
+    if (country) out.country = country;
+    if (typeof regionRaw === 'string' && regionRaw.trim()) out.region = regionRaw.trim();
+    if (typeof cityRaw === 'string' && cityRaw.trim()) out.city = cityRaw.trim();
+    if (typeof lat === 'number' && Number.isFinite(lat)) out.latitude = lat;
+    if (typeof lon === 'number' && Number.isFinite(lon)) out.longitude = lon;
+    return Object.keys(out).length ? out : undefined;
   } catch {
     // mmdb-lib throws on an unparseable address; that is a miss.
     return undefined;
   }
+}
+
+// ISO alpha-2 for an IP, or undefined. Never throws. `registered_country` is
+// the documented fallback for an address mapped to a registrant but no
+// location. Returns the database's string verbatim — the country-code rule
+// lives in listener-country.ts.
+export function lookupCountry(rawIp: string): string | undefined {
+  return lookupLocation(rawIp)?.country;
 }
 
 /** Test seam: drop the cached reader so the next lookup re-opens. */

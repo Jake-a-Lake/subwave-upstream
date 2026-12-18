@@ -27,6 +27,7 @@ import { autoPlaylistReady, skipTrack } from './broadcast/liquidsoap-control.js'
 import * as geminiTts from './audio/gemini.js';
 import * as geminiLibrary from './audio/gemini-library.js';
 import { startListenerMonitor } from './broadcast/listeners.js';
+import { flushListenerHistorySync } from './broadcast/listener-history.js';
 import { startStreamIdleMonitor } from './broadcast/stream-idle.js';
 import { startAudienceMonitor } from './broadcast/audience.js';
 import * as likes from './broadcast/likes.js';
@@ -104,6 +105,11 @@ function shutdown(signal: string): void {
     } catch (err) {
       console.error('[shutdown] TTS worker stop failed:', err instanceof Error ? err.message : err);
     }
+  }
+  try {
+    flushListenerHistorySync();
+  } catch (err: any) {
+    console.error('[shutdown] listener history flush failed:', err?.message || err);
   }
   try {
     library.shutdown();

@@ -29,6 +29,7 @@ import { Diagnostics, type DiagnosticKey } from './stats/Diagnostics';
 import type {
   AudienceResponse,
   ConnectionsResponse,
+  ListenerHistoryResponse,
   ListenersResponse,
   StatsResponse,
   SystemResponse,
@@ -43,6 +44,8 @@ export default function StatsPanel() {
   const { adminFetch, needsAuth, hydrated } = useAdminAuth();
   const [paused, setPaused] = useState(false);
   const [range, setRange] = useState('1440'); // minutes — 24h default
+  const [historyRange, setHistoryRange] = useState('1440');
+  const [historySearch, setHistorySearch] = useState('');
   const [open, setOpen] = useState(CLOSED);
   const enabled = hydrated && !needsAuth && !paused;
 
@@ -111,6 +114,21 @@ export default function StatsPanel() {
         }
         throw error;
       }
+    },
+  });
+
+  // /listeners/history — durable IP, session, and GeoIP location history, 30s.
+  const historyQuery = useAdminQuery<ListenerHistoryResponse>({
+    key: statsKeys.listenerHistory(historyRange, historySearch),
+    adminFetch,
+    enabled,
+    staleTime: 0,
+    refetchInterval: () => 30_000,
+    placeholderData: previous => previous,
+    request: (fetcher, signal) => {
+      const qs = new URLSearchParams({ sinceMinutes: historyRange });
+      if (historySearch.trim()) qs.set('search', historySearch.trim());
+      return adminJson(fetcher, `/listeners/history?${qs.toString()}`, undefined, signal);
     },
   });
 
@@ -188,6 +206,11 @@ export default function StatsPanel() {
           listenersLoaded={listeners != null}
           audience={audience}
           connections={connectionsQuery.data ?? null}
+          history={historyQuery.data ?? null}
+          historyRange={historyRange}
+          onHistoryRange={setHistoryRange}
+          historySearch={historySearch}
+          onHistorySearch={setHistorySearch}
         />
 
         <OnAir

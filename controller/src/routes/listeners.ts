@@ -12,7 +12,8 @@ import {
 import { currentTrustedProxies } from '../broadcast/trusted-proxies.js';
 import { resolveConnectionCountry } from '../broadcast/listener-country.js';
 import { beaconCountryFor } from '../broadcast/beacon-countries.js';
-import { lookupCountry, geoipStatus } from '../broadcast/geoip.js';
+import { lookupCountry, lookupLocation, geoipStatus } from '../broadcast/geoip.js';
+import { queryListenerHistory } from '../broadcast/listener-history.js';
 
 export const router = express.Router();
 
@@ -47,12 +48,20 @@ router.get('/listeners/connections', requireAdmin, async (_req, res) => {
     // Country per row (beacon first, then the GeoIP database). Absent when
     // neither knows, never a guess. Advisory, like trustedProxies below.
     const connections = groupConnections(await getConnections()).map(c => {
+      const loc = lookupLocation(c.ip);
       const found = resolveConnectionCountry({
         ip: c.ip,
         beaconLookup: beaconCountryFor,
-        geoipLookup: lookupCountry,
+        geoipLookup: () => loc?.country ?? lookupCountry(c.ip),
       });
-      return found ? { ...c, country: found.country, countrySource: found.source } : c;
+      return {
+        ...c,
+        ...(found ? { country: found.country, countrySource: found.source } : {}),
+        ...(loc?.region ? { region: loc.region } : {}),
+        ...(loc?.city ? { city: loc.city } : {}),
+        ...(loc?.latitude !== undefined ? { latitude: loc.latitude } : {}),
+        ...(loc?.longitude !== undefined ? { longitude: loc.longitude } : {}),
+      };
     });
     // What the icecast render trusted (#1613), so the UI can explain rows that
     // are all the edge's address. Advisory — it gates nothing.
@@ -66,5 +75,24 @@ router.get('/listeners/connections', requireAdmin, async (_req, res) => {
     });
   } catch (err: any) {
     res.status(502).json({ error: err.message });
+  }
+});
+
+// Durable session, IP, and location history over time. sinceMinutes=0 returns
+// all retained sessions (up to 90 days / 20k records).
+router.get('/listeners/history', requireAdmin, (req, res) => {
+  try {
+    const rawSince = String(req.query.sinceMinutes ?? '').trim();
+    const parsedSince = rawSince === '0'
+      ? 0
+      : Math.max(5, Math.min(parseInt(rawSince, 10) || 1440, 365 * 1440));
+    const search = typeof req.query.search === 'string' ? req.query.search.slice(0, 120) : '';
+    const result = queryListenerHistory({ sinceMinutes: parsedSince, search });
+    res.json({
+      ...result,
+      geoip: geoipStatus(),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });

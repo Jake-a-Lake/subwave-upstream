@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { config } from '../config.js';
 import * as settings from '../settings.js';
 import { fetchWithTimeout } from '../util/fetch-timeout.js';
+import { recordListenerConnections } from './listener-history.js';
 
 let lastCount: number | null = null;        // null = unknown (not yet polled, or this poll failed)
 let lastGoodCount: number | null = null;    // last count actually read from Icecast; null until the first success
@@ -177,12 +178,16 @@ async function pollCount(persistHistory: boolean) {
     // Dedupe off the admin per-connection feed. On any admin failure fall back
     // to the raw status sum rather than dropping the count.
     let current = rawCount;
+    let groupedConns: ListenerConnection[] | null = null;
     if (online && rawCount > 0) {
       try {
-        current = dedupeListeners(await getConnections());
+        groupedConns = groupConnections(await getConnections());
+        current = groupedConns.length;
       } catch {
         /* admin unreachable / no password — keep the raw status sum */
       }
+    } else if (online && rawCount === 0) {
+      groupedConns = [];
     }
 
     lastCount = current;
@@ -191,6 +196,13 @@ async function pollCount(persistHistory: boolean) {
     peakSeen = Math.max(peakSeen, current);
     lastStatus = { online, listeners: { current, peak: peakSeen }, bitrate, sampleRate, channels };
     consecutiveStatusFailures = 0;
+    if (persistHistory && groupedConns !== null) {
+      try {
+        recordListenerConnections(groupedConns);
+      } catch {
+        /* best-effort session history */
+      }
+    }
   } catch {
     lastCount = null;
     // Not "unchanged": the mounts may be restarting (#2072).
@@ -384,6 +396,7 @@ export async function historyBytes(): Promise<number> {
 // Per-connection breakdown from Icecast's /admin/listclients, which is
 // Basic-auth gated — unlike the aggregate count off the public status JSON.
 export interface ListenerConnection {
+  id?: string;
   ip: string;
   mount: string;
   userAgent: string;
@@ -394,6 +407,10 @@ export interface ListenerConnection {
   country?: string;
   /** Which link named it: that IP's own beacon, or the offline GeoIP database. */
   countrySource?: 'beacon' | 'geoip';
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 const BROADCAST_MOUNTS = ['/stream.mp3', '/stream.opus', '/stream.flac', '/stream.aac'];
@@ -438,11 +455,14 @@ function tagText(block: string, name: string): string {
 // opening tag carries an id attribute, so the match must allow attributes.
 function parseListClients(xml: string, mount: string): ListenerConnection[] {
   const out: ListenerConnection[] = [];
-  const re = /<listener\b[^>]*>([\s\S]*?)<\/listener>/gi;
+  const re = /<listener\b([^>]*)>([\s\S]*?)<\/listener>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml)) !== null) {
-    const block = m[1];
+    const attrs = m[1] || '';
+    const block = m[2];
+    const idMatch = attrs.match(/\bid="([^"]+)"/i);
     out.push({
+      id: idMatch?.[1],
       ip: tagText(block, 'IP'),
       mount,
       userAgent: tagText(block, 'UserAgent'),
