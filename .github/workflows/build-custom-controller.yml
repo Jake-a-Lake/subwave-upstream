@@ -9,7 +9,7 @@ on:
       tag:
         description: Image tag to push
         required: false
-        default: v1.37.0-custom.2
+        default: v1.37.0-custom.3
 
 permissions:
   contents: read
@@ -45,10 +45,10 @@ jobs:
           file: ${{ matrix.dockerfile }}
           platforms: linux/amd64
           build-args: |
-            SUBWAVE_BUILD_VERSION=${{ inputs.tag || 'v1.37.0-custom.2' }}
+            SUBWAVE_BUILD_VERSION=${{ inputs.tag || 'v1.37.0-custom.3' }}
           push: true
           tags: |
-            ghcr.io/jake-a-lake/${{ matrix.image }}:${{ inputs.tag || 'v1.37.0-custom.2' }}
+            ghcr.io/jake-a-lake/${{ matrix.image }}:${{ inputs.tag || 'v1.37.0-custom.3' }}
             ghcr.io/jake-a-lake/${{ matrix.image }}:latest
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max

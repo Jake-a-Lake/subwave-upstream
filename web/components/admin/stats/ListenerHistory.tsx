@@ -180,7 +180,7 @@ function LocationMap({ locations, onSelectLocation }: {
                 r={r}
                 className={isLive
                   ? 'fill-vermilion stroke-[var(--card-bg)] stroke-[1.2]'
-                  : 'fill-[var(--accent)] stroke-[var(--card-bg)] stroke-[1.2] opacity-85 hover:opacity-100'}
+                  : 'fill-blue-500 stroke-[var(--card-bg)] stroke-[1.2] opacity-85 hover:opacity-100'}
               />
             </g>
           );
@@ -199,7 +199,7 @@ function LocationMap({ locations, onSelectLocation }: {
             <span className="inline-block size-2 rounded-full bg-vermilion" /> live
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2 rounded-full bg-[var(--accent)]" /> historical
+            <span className="inline-block size-2 rounded-full bg-blue-500" /> historical
           </span>
         </span>
       </div>
