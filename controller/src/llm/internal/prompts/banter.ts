@@ -8,6 +8,7 @@ import { soulBrief } from '../core/pure.js';
 import { djObject } from '../strategy/object.js';
 import { buildContextLines } from './context.js';
 import { onAirLocationGrounding } from './grounding.js';
+import fs from 'node:fs';
 
 // Same field set as the free-text script generators (scripts.ts): ambient
 // weather stays out (issue #471 — it dominated every segment); the dedicated
@@ -18,6 +19,35 @@ const BANTER_CONTEXT_FIELDS = ['date', 'clock', 'time', 'festival', 'show', 'lis
 // lines stops being a break and starts being a podcast.
 const MIN_LINES = 3;
 const MAX_LINES = 6;
+
+const BANTER_ANGLES = [
+  'Studio antics and late nights: joke about spilled tea, arguments over takes, broken gear, or funny studio accidents.',
+  'Life on the road: cramped tour vans, strange hotel rooms, wild crowds, or getting lost in foreign cities.',
+  'Everyday humor and friendly teasing: playful ribbing about non-musical quirks, childhood memories, habits, or inside jokes.',
+  'Songwriting origins and studio legends: debating what sparked the lyrics, early acoustic attempts, or funny working titles before the polish.',
+  'Off-topic musing: an unhurried passing observation about the day, the weather, human nature, or daily life lightly tied to the room.',
+  'Laughing off a mishap: reacting to something funny that just happened in the booth, with deadpan wit and warmth.',
+];
+
+function pickBanterAngle(): string {
+  const idx = Math.floor(Math.random() * BANTER_ANGLES.length);
+  return BANTER_ANGLES[idx]!;
+}
+
+function getCachedSongLore(currentTitle?: string | null): string | null {
+  if (!currentTitle) return null;
+  try {
+    const stateDir = process.env.STATE_DIR || '/var/sub-wave';
+    const p = `${stateDir}/current-song-lore.json`;
+    if (fs.existsSync(p)) {
+      const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (data?.title && currentTitle.toLowerCase().includes(data.title.toLowerCase()) && data?.lore) {
+        return data.lore.slice(0, 600);
+      }
+    }
+  } catch {}
+  return null;
+}
 
 // Souls ride as briefs, not in full: this block repeats once per cast member
 // (host + up to GUESTS_PER_SHOW guests), and it exists to tell the model who
@@ -47,7 +77,7 @@ Rules:
 - ${MIN_LINES} to ${MAX_LINES} lines total, at least two different speakers. Let the turn-taking breathe — it doesn't have to alternate mechanically, but nobody monologues.
 - ${settings.castSpeakerIdRule()}
 - Each speaker stays in THEIR OWN character per the voice notes. The host carries the room; guests chip in as themselves.
-- Ground it in the moment you're given (the track playing, the hour, the show) — react, riff, disagree gently, tease. One thread, not a topic list.
+- Ground it in the room and the moment: talk like real friends in a studio booth. Riff on the track's backstory or history, share a tour or studio memory, playfully tease each other, debate everyday habits (tea, biscuits, sleep, gear), or wander into funny tangents. DO NOT limit yourselves to analyzing chord progressions, time signatures, or music theory — talk like people, not a music textbook.
 - This is a conversation, NOT a link: do not introduce, back-announce, or name-drop the next track, do not read a station ident, do not announce the time.
 - No greetings or sign-offs — the show is already rolling. No invented listener messages, callers, or events.
 - ${onAirLocationGrounding()}
@@ -78,6 +108,17 @@ export async function generateBanter({
 
   const ctxLines = buildContextLines(context, { contextFields: BANTER_CONTEXT_FIELDS, steer: true });
   if (current?.title) ctxLines.push(`On air right now: "${current.title}" by ${current.artist || 'unknown'}`);
+
+  const lore = getCachedSongLore(current?.title);
+  if (lore) {
+    ctxLines.push(`Behind-the-scenes recording & creation lore for "${current.title}":\n${lore}`);
+  }
+
+  const angle = pickBanterAngle();
+  if (angle) {
+    ctxLines.push(`Tone / conversation seed: ${angle}`);
+  }
+
   if (recap) ctxLines.push(`Already said on air recently (do not repeat these topics or phrasing):\n${recap}`);
   if (recentOpeners?.length) ctxLines.push(`Recent opening words (start the first line differently): ${recentOpeners.join(' | ')}`);
   const prompt = `${ctxLines.join('\n')}\n\nWrite the exchange.`;

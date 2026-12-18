@@ -6669,7 +6669,7 @@ class Queue {
     const ids = new Set<string>();
     const keys = new Set<string>();
     const keyOf = (title: string | null | undefined, artist: string | null | undefined) =>
-      `${(title || '').toLowerCase().trim()}|${(artist || '').toLowerCase().trim()}`;
+      trackKey({ title, artist });
     const cur = this.current?.track;
     if (cur?.id) ids.add(cur.id);
     if (cur?.title) keys.add(keyOf(cur.title, cur.artist));
@@ -6703,7 +6703,7 @@ class Queue {
     const keys = new Set<string>();
     if (!Number.isFinite(n) || n <= 0) return { ids, keys };
     const keyOf = (title: string | null | undefined, artist: string | null | undefined) =>
-      `${(title || '').toLowerCase().trim()}|${(artist || '').toLowerCase().trim()}`;
+      trackKey({ title, artist });
     const cur = this.current?.track;
     if (cur?.id) ids.add(cur.id);
     if (cur?.title) keys.add(keyOf(cur.title, cur.artist));

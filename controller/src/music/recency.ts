@@ -388,8 +388,27 @@ export function artistParticipantKeys(song: CandidateLike | string): string[] {
   return out.length ? out : [base];
 }
 
+export function cleanTrackTitle(raw: unknown): string {
+  if (!raw) return '';
+  let s = String(raw).trim();
+  // Strip Windows and POSIX path prefixes if filename/path was scanned as title
+  if (s.includes('/') || s.includes('\\')) {
+    s = s.replace(/\\/g, '/').split('/').pop() || s;
+  }
+  // Strip disc prefix e.g. "[1] - " or "[2] - "
+  s = s.replace(/^\[\d+\][\s.-]*/, '');
+  // Strip track numbers e.g. "06 - ", "12. ", "01 "
+  s = s.replace(/^\d+[\s.-]+/, '');
+  // Strip audio extension if left in title
+  s = s.replace(/\.(mp3|flac|m4a|wav|ogg|aac|opus)$/i, '');
+  // Strip remaster / deluxe / version tags e.g. (Remastered 2009), [2015 Stereo Mix]
+  s = s.replace(/\s*[\(\[]\s*(?:bonus track|remaster(?:ed)?|deluxe|live|radio edit|mono(?: mix)?|stereo(?: mix)?|single version|\d{4}(?:\s+\w+)?\s+(?:mix|remaster)|version|take\s+\d+)[^\]\)]*[\)\]]/ig, '');
+  return s.trim() || String(raw).trim();
+}
+
 export function trackKey(song: CandidateLike): string {
-  return `${(song.title || '').toLowerCase().trim()}|${artistKey(song)}`;
+  const title = cleanTrackTitle(song?.title).toLowerCase().trim();
+  return `${title}|${artistKey(song)}`;
 }
 
 // The names a tagger writes on a multi-artist release. Lives here beside

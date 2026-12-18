@@ -202,14 +202,38 @@ function isTitleQualifier(body: string): boolean {
   return TITLE_QUALIFIER_RE.test(body) && !PRODUCTION_ACTION_RE.test(body);
 }
 
-function isPerformanceCue(body: string, policy: SpeechCuePolicy): boolean {
+const CHATTERBOX_EXACT_TAGS = new Set(['laugh', 'chuckle', 'sigh', 'cough']);
+
+function canonicalChatterboxCue(body: string): string | null {
+  const lower = body.trim().toLowerCase();
+  if (CHATTERBOX_EXACT_TAGS.has(lower)) return `[${lower}]`;
+  if (/\bcough(?:s|ing)?\b/i.test(lower)) return '[cough]';
+  if (/\bchuckle(?:s|d|ing)?\b/i.test(lower)) return '[chuckle]';
+  if (/\blaugh(?:s|ed|ing)?\b/i.test(lower)) return '[laugh]';
+  if (/\bsigh(?:s|ed|ing)?\b/i.test(lower)) return '[sigh]';
+  return null;
+}
+
+function resolvePerformanceCue(body: string, policy: SpeechCuePolicy): string | null {
+  if (isTitleQualifier(body) || body.startsWith('/') || body.startsWith('-') || /\d/.test(body)) {
+    return null;
+  }
   const supportedPause = (policy.forDisplay === true || policy.engine === 'gemini')
     && SUPPORTED_PAUSE_CUE_RE.test(body);
-  return !isTitleQualifier(body)
-    && !body.startsWith('/')
-    && !body.startsWith('-')
-    && !/\d/.test(body)
-    && (!PRODUCTION_CUE_RE.test(body) || supportedPause);
+  if (PRODUCTION_CUE_RE.test(body) && !supportedPause) {
+    return null;
+  }
+  // Chatterbox Turbo only performs the exact tags [laugh], [chuckle], [sigh], [cough].
+  // Normalize clear variants (e.g. "[coughs, clears throat]" -> "[cough]") and
+  // strip unsupported directions (e.g. "[loud whistle]") so they aren't read aloud.
+  if (policy.engine === 'chatterbox') {
+    return canonicalChatterboxCue(body);
+  }
+  // Local/non-expressive engines speak all bracketed cues literally.
+  if (policy.engine === 'kokoro' || policy.engine === 'piper' || policy.engine === 'pocket-tts' || policy.engine === 'remote') {
+    return null;
+  }
+  return `[${body}]`;
 }
 
 // Real catalogue titles include names such as "[Untitled]". Preserve that
@@ -253,11 +277,12 @@ export function sanitizePerformanceCues(text: string, maxCues = 2, policy: Speec
     const nextStart = cues[i + 1]?.index ?? safeText.length;
     const body = cue[0].slice(1, -1).trim();
     const hasFollowingWords = SPOKEN_CHAR_RE.test(safeText.slice(end, nextStart));
+    const resolvedCue = resolvePerformanceCue(body, policy);
     out += safeText.slice(cursor, start);
     if (isLiteralBracket(body, safeText.slice(0, start))) {
       out += cue[0];
-    } else if (isPerformanceCue(body, policy) && hasFollowingWords && kept < maxCues) {
-      out += cue[0];
+    } else if (resolvedCue && hasFollowingWords && kept < maxCues) {
+      out += resolvedCue;
       kept += 1;
     } else if (!hasFollowingWords && nextStart === safeText.length) {
       // A terminal cue can carry only punctuation after its closing bracket

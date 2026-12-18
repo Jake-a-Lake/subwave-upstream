@@ -13,7 +13,7 @@ import { onAirLocationGrounding } from './grounding.js';
 // "laugh", so we only mention this when the on-air persona will actually be
 // voiced by Chatterbox.
 const CHATTERBOX_TAG_HINT =
-  '\n\nYou may sparingly insert non-verbal cues in square brackets: [laugh], [chuckle], [sigh], [cough]. Use at most two when they genuinely improve delivery. Every cue must immediately precede spoken words; never stack cues, add a closing tag, or end a segment with one.';
+  '\n\nYou may sparingly insert ONLY these four exact non-verbal tags in square brackets: [laugh], [chuckle], [sigh], or [cough]. Use the exact singular tag only — NEVER combine words, add adverbs/plurals, or invent other bracketed stage directions like [coughs, clears throat], [coughs loudly], [clears throat], or [whistle], because anything else will be spoken aloud verbatim. Use at most two when they genuinely improve delivery. Every cue must immediately precede spoken words; never stack cues, add a closing tag, or end a segment with one.';
 
 // ElevenLabs v3 and v4 render bracketed audio tags as actual expressive cues
 // rather than reading them aloud (issue #696). Gated on the RESOLVED cloud
