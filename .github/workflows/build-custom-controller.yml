@@ -1,6 +1,9 @@
 name: Build custom controller
 
 on:
+  push:
+    branches:
+      - "custom-*"
   workflow_dispatch:
     inputs:
       tag:
