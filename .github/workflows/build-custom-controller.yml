@@ -40,7 +40,7 @@ jobs:
             SUBWAVE_BUILD_VERSION=${{ inputs.tag || 'v1.37.0-custom' }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/subwave-controller:${{ inputs.tag || 'v1.37.0-custom' }}
-            ghcr.io/${{ github.repository_owner }}/subwave-controller:latest
+            ghcr.io/jake-a-lake/subwave-controller:${{ inputs.tag || 'v1.37.0-custom' }}
+            ghcr.io/jake-a-lake/subwave-controller:latest
           cache-from: type=gha,scope=subwave-controller
           cache-to: type=gha,scope=subwave-controller,mode=max
