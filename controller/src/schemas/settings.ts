@@ -1468,6 +1468,7 @@ export const ALEXA_INTENT_POLICY_CAPABILITIES = [
   'station.status',
   'track.recent',
   'track.details',
+  'track.like',
   'show.current',
   'request.song',
   'request.similar',

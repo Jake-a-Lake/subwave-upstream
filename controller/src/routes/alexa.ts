@@ -4,6 +4,9 @@ import { ExpressAdapter } from 'ask-sdk-express-adapter';
 import * as settings from '../settings.js';
 import { getStreamStatus } from '../broadcast/listeners.js';
 import { queue } from '../broadcast/queue.js';
+import * as likes from '../broadcast/likes.js';
+import * as webhooks from '../broadcast/webhooks.js';
+import * as subsonic from '../music/subsonic.js';
 import { requireAdmin } from '../middleware/auth.js';
 import {
   alexaStreamOptions,
@@ -90,6 +93,12 @@ export type AlexaSubmitResult = {
   retryAfter?: number;
 };
 
+export type AlexaLikeResult =
+  | { kind: 'liked'; track: AlexaTrack; duplicate: boolean; count: number }
+  | { kind: 'no-current' }
+  | { kind: 'disabled' }
+  | { kind: 'error' };
+
 export interface AlexaRuntime {
   getSettings: () => {
     enabled: boolean;
@@ -125,6 +134,7 @@ export interface AlexaRuntime {
   cancelRequest?: (identity: string) => Promise<ListenerRequestStatus | null>;
   replaceRequest?: (identity: string, text: string) => Promise<AlexaSubmitResult>;
   previewRequest?: (text: string) => Promise<AlexaRequestCandidate[]>;
+  likeCurrentTrack?: (input: { userId: string; personId?: string }) => Promise<AlexaLikeResult>;
   listenerFeatures?: AlexaListenerFeatureService;
   logPolicyDenial?: (event: {
     capability: AlexaCapabilityId;
@@ -238,6 +248,63 @@ function defaultRuntime(): AlexaRuntime {
       ? { accepted: true, statusCode: 202 as const, requestId: result.requestId, status: 'pending' as const }
       : result),
     previewRequest: previewAlexaRequest,
+    likeCurrentTrack: async ({ userId, personId }) => {
+      const cfg = settings.get()?.likes;
+      if (!cfg?.enabled) return { kind: 'disabled' };
+      const np = await queue.getNowPlaying();
+      const songId = np?.subsonic_id ? String(np.subsonic_id) : '';
+      if (!songId) return { kind: 'no-current' };
+      const queueTrack = (queue as any).current?.track;
+      const track = queueTrack?.id === songId
+        ? queueTrack
+        : { id: songId, title: np.title, artist: np.artist };
+      const identity = personId
+        ? alexaIdentityKey(personId, 'person')
+        : alexaIdentityKey(userId || 'unknown');
+      const result = await likes.recordLike({
+        track,
+        startedAt: np.startedAt || null,
+        ip: `alexa:${identity}`,
+      });
+      if (!result.ok) return { kind: 'no-current' };
+      if (!result.duplicate) {
+        const text = (v: unknown): string | null =>
+          typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+        try {
+          webhooks.notify('track.like', {
+            title: text(track?.title) || text(np.title) || 'unknown',
+            artist: text(track?.artist) || text(np.artist) || null,
+            album: text(track?.album) || null,
+            sourceTrackId: songId,
+            via: 'listener',
+            count: result.count,
+          });
+        } catch (err) {
+          console.error('[alexa] track.like webhook failed:', (err as Error)?.message);
+        }
+        if (cfg.starInNavidrome) {
+          subsonic.star(songId).catch((err) =>
+            console.error(`[alexa] Navidrome star failed for ${songId}:`, err.message),
+          );
+        }
+      }
+      const alexaTrack = toAlexaTrack({
+        id: songId,
+        title: track?.title || np.title,
+        artist: track?.artist || np.artist,
+        album: track?.album,
+      }) || {
+        id: songId,
+        title: String(track?.title || np.title || 'this song'),
+        artist: String(track?.artist || np.artist || 'unknown artist'),
+      };
+      return {
+        kind: 'liked',
+        track: alexaTrack,
+        duplicate: result.duplicate,
+        count: result.count,
+      };
+    },
     listenerFeatures: createAlexaListenerFeatureService(),
     logPolicyDenial: ({ capability, intentName, requestType, locale }) => {
       queue.log('alexa-policy', `denied ${intentName} (${capability})`, {
@@ -865,6 +932,28 @@ function clarificationResponse(
     .reprompt(copy.candidateReprompt)
     .withShouldEndSession(false);
   return response.getResponse();
+}
+
+async function likeTrackResponse(input: any, runtime: AlexaRuntime) {
+  const copy = messages(inputLocale(input));
+  const userId = alexaUserId(input) || 'unknown';
+  const personId = alexaPersonId(input) || undefined;
+  let result: AlexaLikeResult;
+  try {
+    result = runtime.likeCurrentTrack
+      ? await runtime.likeCurrentTrack({ userId, personId })
+      : await defaultRuntime().likeCurrentTrack!({ userId, personId });
+  } catch {
+    return requestSpeech(input, copy.likeFailed);
+  }
+  if (result.kind === 'disabled') return requestSpeech(input, copy.likeDisabled);
+  if (result.kind === 'no-current') return requestSpeech(input, copy.noCurrent);
+  if (result.kind !== 'liked') return requestSpeech(input, copy.likeFailed);
+  const label = trackSpeech(result.track);
+  return requestSpeech(
+    input,
+    result.duplicate ? copy.likeAlreadyRecorded(label) : copy.likeRecorded(label),
+  );
 }
 
 async function nowPlayingResponse(input: any, runtime: AlexaRuntime) {
@@ -1547,6 +1636,8 @@ export function createAlexaSkill(runtime: AlexaRuntime = defaultRuntime()) {
       policyIntentHandler(runtime, ['ReplaceRequestIntent'], 'request.replace', input => replaceRequestResponse(input, runtime)),
       policyIntentHandler(runtime, ['NowPlayingIntent', 'WhatIsPlayingIntent', 'CurrentSongIntent'], 'track.now', input =>
         nowPlayingResponse(input, runtime)),
+      policyIntentHandler(runtime, ['LikeTrackIntent'], 'track.like', input =>
+        likeTrackResponse(input, runtime)),
       policyIntentHandler(runtime, ['PreviousTrackIntent'], 'track.previous', input => previousResponse(input, runtime)),
       policyIntentHandler(runtime, ['UpcomingIntent', 'NextSongIntent', 'WhatIsNextIntent'], 'track.upcoming', input =>
         upcomingResponse(input, runtime)),

@@ -149,8 +149,7 @@
           "samples": [
             "another song by this artist",
             "play another by this artist",
-            "give me another song from this artist",
-            "same artist ka ek aur gaana"
+            "give me another song from this artist"
           ]
         },
         {
@@ -214,6 +213,21 @@
             "set a reminder for my song request",
             "remind me when my requested song is coming up",
             "remind me before my song plays"
+          ]
+        },
+        {
+          "name": "LikeTrackIntent",
+          "samples": [
+            "i like this",
+            "i like this song",
+            "like this song",
+            "like this track",
+            "i love this",
+            "love this song",
+            "love this track",
+            "thumbs up",
+            "heart this song",
+            "save this song"
           ]
         },
         {

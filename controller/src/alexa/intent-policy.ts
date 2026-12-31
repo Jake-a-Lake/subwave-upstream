@@ -26,6 +26,7 @@ export type AlexaCapabilityId = AlexaIntentPolicyCapabilityId
 export type AlexaIntentGroupId =
   | 'playback'
   | 'station-information'
+  | 'feedback'
   | 'song-requests'
   | 'request-management'
   | 'required';
@@ -125,6 +126,14 @@ const CAPABILITIES: readonly AlexaIntentCapability[] = [
     label: 'Track details',
     description: 'Read album, artist, year, genre, or language metadata.',
     intentNames: ['TrackDetailsIntent'],
+    configurable: true,
+  },
+  {
+    id: 'track.like',
+    group: 'feedback',
+    label: 'Like current track',
+    description: 'Record a like for the track currently on air (stars in Navidrome and informs the DJ when enabled).',
+    intentNames: ['LikeTrackIntent'],
     configurable: true,
   },
   {
@@ -241,6 +250,12 @@ const GROUPS: readonly AlexaIntentGroup[] = [
     label: 'Station information',
     description: 'Read-only information about the station, tracks, queue, and show.',
     capabilities: CAPABILITIES.filter(capability => capability.group === 'station-information'),
+  },
+  {
+    id: 'feedback',
+    label: 'Listener feedback',
+    description: 'Actions that let listeners react to the track currently on air.',
+    capabilities: CAPABILITIES.filter(capability => capability.group === 'feedback'),
   },
   {
     id: 'song-requests',

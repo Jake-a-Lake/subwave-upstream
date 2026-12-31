@@ -798,6 +798,58 @@ test('Alexa connection test accepts the Ogg content type for Opus streams', asyn
   }
 });
 
+test('Alexa LikeTrackIntent records a like, handles duplicates, and respects policy and station state', async () => {
+  const seen: Array<{ userId: string; personId?: string }> = [];
+  let mode: 'new' | 'dup' | 'empty' | 'disabled' | 'throw' = 'new';
+  const likeRuntime = {
+    ...runtime,
+    likeCurrentTrack: async (input: { userId: string; personId?: string }) => {
+      seen.push(input);
+      if (mode === 'throw') throw new Error('store unavailable');
+      if (mode === 'disabled') return { kind: 'disabled' as const };
+      if (mode === 'empty') return { kind: 'no-current' as const };
+      return {
+        kind: 'liked' as const,
+        track: { id: 'song-1', title: 'White Christmas', artist: 'Bing Crosby' },
+        duplicate: mode === 'dup',
+        count: mode === 'dup' ? 1 : 1,
+      };
+    },
+  };
+  const skill = createAlexaSkill(likeRuntime);
+
+  const liked = (await skill.invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
+  assert.equal(liked.outputSpeech.ssml, '<speak>Got it, I liked White Christmas by Bing Crosby.</speak>');
+  assert.equal(liked.shouldEndSession, true);
+  assert.deepEqual(seen, [{ userId: 'amzn1.ask.account.test', personId: undefined }]);
+
+  mode = 'dup';
+  const dup = (await skill.invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
+  assert.equal(dup.outputSpeech.ssml, '<speak>You already liked White Christmas by Bing Crosby.</speak>');
+
+  mode = 'empty';
+  const empty = (await skill.invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
+  assert.equal(empty.outputSpeech.ssml, '<speak>Nothing is playing right now.</speak>');
+
+  mode = 'disabled';
+  const disabled = (await skill.invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
+  assert.match(disabled.outputSpeech.ssml, /disabled/i);
+
+  mode = 'throw';
+  const errored = (await skill.invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
+  assert.match(errored.outputSpeech.ssml, /could not record that like/i);
+
+  const policyDenied = (await createAlexaSkill({
+    ...likeRuntime,
+    getSettings: () => ({
+      ...runtime.getSettings(),
+      intentPolicy: { version: 1 as const, mode: 'allowlist' as const, allowed: ['track.now' as const] },
+    }),
+  }).invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
+  assert.match(policyDenied.outputSpeech.ssml, /disabled/i);
+  assert.equal(DEFAULTS.alexa.intentPolicy.allowed.includes('track.like'), true);
+});
+
 test('Alexa connection test rejects a malformed draft Skill ID', async () => {
   const result = await testAlexaConnection(runtime, async (_input, init) => {
     if (init?.method === 'POST') return new Response('Request verification failed', { status: 400 });

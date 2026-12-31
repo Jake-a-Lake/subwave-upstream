@@ -255,6 +255,16 @@
           ]
         },
         {
+          "name": "LikeTrackIntent",
+          "samples": [
+            "यह गाना अच्छा है",
+            "इस गाने को like करो",
+            "मुझे यह गाना पसंद है",
+            "i like this song",
+            "like this song"
+          ]
+        },
+        {
           "name": "AMAZON.HelpIntent"
         },
         {

@@ -27,6 +27,7 @@ for (const locale of locales) {
     assert.ok(reminder);
     assert.ok(intents.some(intent => intent.name === 'RequestSongIntent'));
     assert.ok(intents.some(intent => intent.name === 'NowPlayingIntent'));
+    assert.ok(intents.some(intent => intent.name === 'LikeTrackIntent'));
     assert.equal(dedication.slots.find((slot: any) => slot.name === 'requestText').type, 'AMAZON.SearchQuery');
     assert.equal(dedication.slots.find((slot: any) => slot.name === 'dedicationTarget').type, 'AMAZON.SearchQuery');
     for (const sample of dedication.samples) {

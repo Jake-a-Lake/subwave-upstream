@@ -253,6 +253,19 @@
           ]
         },
         {
+          "name": "LikeTrackIntent",
+          "samples": [
+            "i like this",
+            "i like this song",
+            "like this song",
+            "like this track",
+            "i love this",
+            "love this song",
+            "thumbs up",
+            "heart this song"
+          ]
+        },
+        {
           "name": "AMAZON.HelpIntent"
         },
         {

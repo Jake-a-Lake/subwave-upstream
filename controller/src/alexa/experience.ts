@@ -48,6 +48,10 @@ const MESSAGES: Record<AlexaLocale, {
   stationOffline: string;
   previous: (track: string) => string;
   current: (track: string) => string;
+  likeRecorded: (track: string) => string;
+  likeAlreadyRecorded: (track: string) => string;
+  likeDisabled: string;
+  likeFailed: string;
   next: (track: string) => string;
   nextMany: (tracks: string) => string;
   candidate: (track: string) => string;
@@ -90,7 +94,7 @@ const MESSAGES: Record<AlexaLocale, {
     noNext: 'There is no song queued next.',
     noPrevious: 'There is no recently played song available.',
     statusEmpty: 'You have no recent song request.',
-    help: 'You can start or stop the radio, request or dedicate a song, ask for a request reminder, ask what is playing, or ask what plays next.',
+    help: 'You can start or stop the radio, say I like this to heart the current song, request or dedicate a song, ask for a request reminder, ask what is playing, or ask what plays next.',
     requestPrompt: 'Please tell me the song, artist, album, or mood you want to request.',
     requestAccepted: 'Your request was sent to the booth. It will play when available.',
     requestFailed: 'I could not submit that request right now.',
@@ -112,6 +116,10 @@ const MESSAGES: Record<AlexaLocale, {
     stationOffline: 'The station is offline right now. Please try again later.',
     previous: track => `The previous song was ${track}.`,
     current: track => `Currently playing ${track}.`,
+    likeRecorded: track => `Got it, I liked ${track}.`,
+    likeAlreadyRecorded: track => `You already liked ${track}.`,
+    likeDisabled: 'Likes are disabled on this station right now.',
+    likeFailed: 'I could not record that like right now.',
     next: track => `The next song is ${track}.`,
     nextMany: tracks => `Coming up next: ${tracks}.`,
     candidate: track => `I found ${track}. Is that the song you want?`,
@@ -154,7 +162,7 @@ const MESSAGES: Record<AlexaLocale, {
     noNext: 'There is no song queued next.',
     noPrevious: 'There is no recently played song available.',
     statusEmpty: 'You have no recent song request.',
-    help: 'You can start or stop the radio, request or dedicate a song, ask for a request reminder, ask what is playing, or ask what plays next.',
+    help: 'You can start or stop the radio, say I like this to heart the current song, request or dedicate a song, ask for a request reminder, ask what is playing, or ask what plays next.',
     requestPrompt: 'Please tell me the song, artist, album, or mood you want to request.',
     requestAccepted: 'Your request was sent to the booth. It will play when available.',
     requestFailed: 'I could not submit that request right now.',
@@ -176,6 +184,10 @@ const MESSAGES: Record<AlexaLocale, {
     stationOffline: 'The station is offline right now. Please try again later.',
     previous: track => `The previous song was ${track}.`,
     current: track => `Currently playing ${track}.`,
+    likeRecorded: track => `Got it, I liked ${track}.`,
+    likeAlreadyRecorded: track => `You already liked ${track}.`,
+    likeDisabled: 'Likes are disabled on this station right now.',
+    likeFailed: 'I could not record that like right now.',
     next: track => `The next song is ${track}.`,
     nextMany: tracks => `Coming up next: ${tracks}.`,
     candidate: track => `I found ${track}. Is that the song you want?`,
@@ -240,6 +252,10 @@ const MESSAGES: Record<AlexaLocale, {
     stationOffline: 'Station अभी offline है। बाद में फिर कोशिश कीजिए।',
     previous: track => `पिछला गाना ${track} था।`,
     current: track => `अभी ${track} बज रहा है।`,
+    likeRecorded: track => `ठीक है, ${track} को like कर दिया गया है।`,
+    likeAlreadyRecorded: track => `आपने ${track} को पहले ही like कर दिया है।`,
+    likeDisabled: 'इस station पर likes अभी disabled हैं।',
+    likeFailed: 'अभी यह like save नहीं हो सका।',
     next: track => `अगला गाना ${track} है।`,
     nextMany: tracks => `इसके बाद: ${tracks}।`,
     candidate: track => `मुझे ${track} मिला है। क्या यही गाना चाहिए?`,
