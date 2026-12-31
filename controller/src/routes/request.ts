@@ -19,7 +19,7 @@ import * as webhooks from '../broadcast/webhooks.js';
 import * as settings from '../settings.js';
 import { withDeadline } from '../llm/sdk.js';
 import {
-  sanitizeRequestText, stripScriptedOpener, cleanRequesterName, cleanMissedArtist, stillInFlight, screenAck,
+  sanitizeRequestText, stripScriptedOpener, formatRequester, cleanMissedArtist, stillInFlight, screenAck,
   isNamedRequester, sorryNoMatch,
 } from '../util/request-guard.js';
 import {
@@ -1346,6 +1346,7 @@ export type ListenerRequestSubmission = {
 interface ListenerRequestInput {
   text: string;
   name: string;
+  location: string;
   ip: string;
   source: ListenerRequestSource;
   alexaIdentity?: string;
@@ -1364,7 +1365,7 @@ export async function submitListenerRequest(input: ListenerRequestInput): Promis
 }
 
 async function admitListenerRequest(input: ListenerRequestInput, replacementId?: string): Promise<ListenerRequestSubmission> {
-  const parsed = listenerRequestSchema.safeParse({ text: input.text, name: input.name });
+  const parsed = listenerRequestSchema.safeParse({ text: input.text, name: input.name, location: input.location });
   if (!parsed.success) return { accepted: false, statusCode: 400, error: parsed.error.issues[0]?.message || 'Invalid request' };
   const stripped = stripScriptedOpener(sanitizeRequestText(parsed.data.text));
   if (!stripped.text) {
@@ -1392,7 +1393,14 @@ async function admitListenerRequest(input: ListenerRequestInput, replacementId?:
     return { accepted: false, statusCode: 503, message: "The DJ's on autopilot — requests reopen when someone's tuned in." };
   }
   const reservedNames = ['dj', 'admin', 'host', 'mod', 'moderator', (settings.get() as any)?.station || ''];
-  const requester = cleanRequesterName(input.name, reservedNames);
+  const requester = formatRequester(parsed.data.name, parsed.data.location, reservedNames);
+  if (!requester) {
+    return {
+      accepted: false,
+      statusCode: 400,
+      error: 'Tell us a name and where you’re from (make them up if you’re shy!).',
+    };
+  }
   pruneRequests();
   if (replacementId) {
     const phase = getListenerRequestStatus(replacementId).phase;
@@ -1671,11 +1679,16 @@ async function withAlexaRequestLock<T>(identity: string, action: () => Promise<T
   }
 }
 
-export async function replaceLatestAlexaRequest(identity: string, text: string): Promise<ListenerRequestSubmission> {
+export async function replaceLatestAlexaRequest(
+  identity: string,
+  text: string,
+  name: string,
+  location: string,
+): Promise<ListenerRequestSubmission> {
   const closed = alexaAdmissionClosed();
   if (closed) return closed;
   return withAlexaRequestLock(identity, () => admitListenerRequest({
-    text, name: '', ip: `alexa:${identity}`, source: 'alexa', alexaIdentity: identity,
+    text, name, location, ip: `alexa:${identity}`, source: 'alexa', alexaIdentity: identity,
   }, requestLedger.latestForAlexa(identity)?.id));
 }
 
@@ -1740,7 +1753,7 @@ router.post('/request', validatePublicBody(listenerRequestSchema), async (req, r
   // req.body is already the parsed shape. Only the cleaned text reaches the
   // session/prompts/air; the raw text is kept on the entry for the operator log.
   // The schema has bounded both the original text and its NFKC expansion.
-  const { text: rawText, name: rawName } = req.body as { text: string; name: string };
+  const { text: rawText, name: rawName, location: rawLocation } = req.body as { text: string; name: string; location: string };
   const stripped = stripScriptedOpener(sanitizeRequestText(rawText));
   const text = stripped.text;
   if (!text) {
@@ -1758,7 +1771,13 @@ router.post('/request', validatePublicBody(listenerRequestSchema), async (req, r
     s?.station || '',
     ...(Array.isArray(s?.personas) ? s.personas.map((p: any) => p?.name || '') : []),
   ];
-  const requester = cleanRequesterName(rawName, reservedNames);
+  const requester = formatRequester(rawName, rawLocation, reservedNames);
+  if (!requester) {
+    return res.status(400).json({
+      success: false,
+      message: 'Tell us a name and where you’re from (make them up if you’re shy!).',
+    });
+  }
 
   const ip = clientIp(req);
   // Janitor runs BEFORE the gates: the one-pending hold returns 429 without

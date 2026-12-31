@@ -74,6 +74,7 @@ export default function ClassicSkin({ portalNode }: SkinProps) {
 
   const [requestText, setRequestText] = useState('');
   const [requesterName, setRequesterName] = useState('');
+  const [requesterLocation, setRequesterLocation] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [drawer, setDrawer] = useState<PlayerDrawer | null>(null);
   // The enlarged cover (CoverZoom): the thumbnail it grows out of while open.
@@ -189,7 +190,7 @@ export default function ClassicSkin({ portalNode }: SkinProps) {
     if (!requestText.trim() || isSubmitting) return null;
     setIsSubmitting(true);
     try {
-      const data = await coreSubmitRequest(requestText.trim(), requesterName.trim());
+      const data = await coreSubmitRequest(requestText.trim(), requesterName.trim(), requesterLocation.trim());
       if (data.success) setRequestText('');
       return data;
     } catch {
@@ -276,6 +277,7 @@ export default function ClassicSkin({ portalNode }: SkinProps) {
           <RequestDrawer
             requestText={requestText} setRequestText={setRequestText}
             requesterName={requesterName} setRequesterName={setRequesterName}
+            requesterLocation={requesterLocation} setRequesterLocation={setRequesterLocation}
             isSubmitting={isSubmitting}
             onSubmit={submitRequest}
             onPoll={pollRequest}

@@ -295,6 +295,8 @@ test('Alexa acknowledges a song request immediately through the shared request p
     },
   }).invoke(intent('RequestSongIntent', {
     requestText: { name: 'requestText', value: 'play Daft Punk', confirmationStatus: 'NONE' },
+    requesterName: { name: 'requesterName', value: 'Alex', confirmationStatus: 'NONE' },
+    requesterLocation: { name: 'requesterLocation', value: 'Mars', confirmationStatus: 'NONE' },
   }));
   const body = response.response as any;
 
@@ -325,6 +327,8 @@ test('Alexa asks for confirmation only when a named request has several catalogu
   });
   const questionResult = await skill.invoke(intent('RequestSongIntent', {
     requestText: { name: 'requestText', value: 'request single by Taylor Swift' },
+    requesterName: { name: 'requesterName', value: 'Alex' },
+    requesterLocation: { name: 'requesterLocation', value: 'Mars' },
   }));
   const question = questionResult.response as any;
   assert.match(question.outputSpeech.ssml, /I found Single by Taylor Swift/);
@@ -400,6 +404,8 @@ test('Alexa advances to the next candidate after a no response', async () => {
   const skill = createAlexaSkill({ ...runtime, previewRequest: async () => candidates });
   const questionResult = await skill.invoke(intent('RequestSongIntent', {
     requestText: { name: 'requestText', value: 'request single by Taylor Swift' },
+    requesterName: { name: 'requesterName', value: 'Alex' },
+    requesterLocation: { name: 'requesterLocation', value: 'Mars' },
   }));
   const no = (await skill.invoke(intent('AMAZON.NoIntent', {}, questionResult.sessionAttributes))).response as any;
   assert.match(no.outputSpeech.ssml, /I found Single by Taylor Swift/);
@@ -452,7 +458,11 @@ test('Alexa reports ETA and supports request cancellation and replacement', asyn
   const replaced = (await createAlexaSkill({
     ...runtime,
     replaceRequest: async () => ({ accepted: true, statusCode: 202, requestId: 'request-new', status: 'pending' }),
-  }).invoke(intent('ReplaceRequestIntent', { requestText: { name: 'requestText', value: 'new song' } }))).response as any;
+  }).invoke(intent('ReplaceRequestIntent', {
+    requestText: { name: 'requestText', value: 'new song' },
+    requesterName: { name: 'requesterName', value: 'Alex' },
+    requesterLocation: { name: 'requesterLocation', value: 'Mars' },
+  }))).response as any;
   assert.match(replaced.outputSpeech.ssml, /replaced/);
 });
 
@@ -511,7 +521,10 @@ test('Alexa listener features submit a verified candidate through the shared req
     },
   };
 
-  const response = await createAlexaSkill(featureRuntime).invoke(intent('MoreLikeThisIntent'));
+  const response = await createAlexaSkill(featureRuntime).invoke(intent('MoreLikeThisIntent', {
+    requesterName: { name: 'requesterName', value: 'Alex' },
+    requesterLocation: { name: 'requesterLocation', value: 'Mars' },
+  }));
   assert.match((response.response as any).outputSpeech.ssml, /More like Similar Song by Other Artist is on the way/);
   assert.deepEqual(submitted, [{
     text: 'play "Similar Song" by "Other Artist"',
@@ -532,7 +545,10 @@ test('Alexa reports no current track for generated listener selections', async (
     ...runtime,
     listenerFeatures: new AlexaListenerFeatureService({ nowPlaying: () => null }),
   };
-  const response = await createAlexaSkill(featureRuntime).invoke(intent('AnotherByArtistIntent'));
+  const response = await createAlexaSkill(featureRuntime).invoke(intent('AnotherByArtistIntent', {
+    requesterName: { name: 'requesterName', value: 'Alex' },
+    requesterLocation: { name: 'requesterLocation', value: 'Mars' },
+  }));
   assert.equal((response.response as any).outputSpeech.ssml, '<speak>Nothing is playing right now.</speak>');
 });
 
@@ -848,6 +864,33 @@ test('Alexa LikeTrackIntent records a like, handles duplicates, and respects pol
   }).invoke(intent('LikeTrackIntent', {}, {}, 'en-US'))).response as any;
   assert.match(policyDenied.outputSpeech.ssml, /disabled/i);
   assert.equal(DEFAULTS.alexa.intentPolicy.allowed.includes('track.like'), true);
+});
+
+test('Alexa refuses requests without a name and location and elicits both slots', async () => {
+  let submitted = 0;
+  const guardedRuntime = {
+    ...runtime,
+    submitRequest: async () => {
+      submitted += 1;
+      return { accepted: true as const, statusCode: 202 as const, requestId: 'unexpected', status: 'pending' as const };
+    },
+  };
+  const skill = createAlexaSkill(guardedRuntime);
+  const askName = (await skill.invoke(intent('RequestSongIntent', {
+    requestText: { name: 'requestText', value: 'White Christmas' },
+  }, {}, 'en-US'))).response as any;
+  assert.equal(askName.directives[0].type, 'Dialog.ElicitSlot');
+  assert.equal(askName.directives[0].slotToElicit, 'requesterName');
+  assert.match(askName.outputSpeech.ssml, /make up a name/i);
+
+  const askLocation = (await skill.invoke(intent('RequestSongIntent', {
+    requestText: { name: 'requestText', value: 'White Christmas' },
+    requesterName: { name: 'requesterName', value: 'Captain Frost' },
+  }, {}, 'en-US'))).response as any;
+  assert.equal(askLocation.directives[0].type, 'Dialog.ElicitSlot');
+  assert.equal(askLocation.directives[0].slotToElicit, 'requesterLocation');
+  assert.match(askLocation.outputSpeech.ssml, /where are you listening from/i);
+  assert.equal(submitted, 0);
 });
 
 test('Alexa connection test rejects a malformed draft Skill ID', async () => {

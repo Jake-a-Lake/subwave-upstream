@@ -3334,6 +3334,8 @@ export function reasoningEffortOffered(leg: ReasoningEffortLeg | null | undefine
 // is an alias of this.
 export const REQUEST_TEXT_MAX = 280;
 export const REQUEST_NAME_MAX = 40;
+export const REQUEST_LOCATION_MAX = 40;
+export const REQUEST_DISPLAY_MAX = 90;
 export const DEDICATION_TARGET_MAX = 60;
 
 // Explicit null reads as absent. (Named per-module: the mirror is one flat file.)
@@ -3352,15 +3354,23 @@ export const listenerRequestSchema = z.object({
       text => text.normalize('NFKC').length <= REQUEST_TEXT_MAX,
       `Keep it under ${REQUEST_TEXT_MAX} characters.`,
     ),
-  // Optional, but refused rather than sliced; no `.catch()` (it cannot tell a
-  // wrong type from a too-long value). Reserved names are the guard's business.
+  // Required so every request names who asked and where they're listening from
+  // (made-up names & places are totally welcome for shy listeners).
   name: z.preprocess(
     requestNullToUndefined,
     z
-      .string({ error: 'Names must be plain text.' })
+      .string({ error: 'Tell us who you are (make up a name if you’re shy!).' })
       .trim()
-      .max(REQUEST_NAME_MAX, `Keep the name under ${REQUEST_NAME_MAX} characters.`)
-      .default(''),
+      .min(1, 'Tell us who you are (make up a name if you’re shy!).')
+      .max(REQUEST_NAME_MAX, `Keep the name under ${REQUEST_NAME_MAX} characters.`),
+  ),
+  location: z.preprocess(
+    requestNullToUndefined,
+    z
+      .string({ error: 'Tell us where you’re from (make up a place if you’re shy!).' })
+      .trim()
+      .min(1, 'Tell us where you’re from (make up a place if you’re shy!).')
+      .max(REQUEST_LOCATION_MAX, `Keep the location under ${REQUEST_LOCATION_MAX} characters.`),
   ),
 });
 

@@ -85,6 +85,7 @@ test('the request prompt replaces the key bar and leaves its fields blank', () =
   assert.ok(layout.request);
   assert.equal(cellsIn(screen, layout.request.text).trim(), '');
   assert.equal(cellsIn(screen, layout.request.name).trim(), '');
+  assert.equal(cellsIn(screen, layout.request.location).trim(), '');
 
   const acked = render({ request: { ...open, ack: 'request received — the DJ is on it.' } });
   assert.equal(acked.layout.request, null);

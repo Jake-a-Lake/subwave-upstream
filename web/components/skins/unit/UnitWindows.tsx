@@ -16,7 +16,7 @@ import { usePlayerFeed } from '@/components/player/PlayerCore';
 import { useStationClient } from '@/lib/stationClient';
 import { cn } from '@/lib/cn';
 import { showBlurb } from '@/lib/showBlurb';
-import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 import { normalizeStationLocale, zonedDayHour } from '@/lib/format';
 import type { SchedulePayload, ScheduleShow, StationLocale } from '@/lib/types';
 import { boothLines, contextLine, lastVoiceLine, stationIdentity, turnClock } from '../shared';
@@ -583,13 +583,24 @@ export function RequestWindow({
                   </button>
                 </div>
                 <div className="flex items-center gap-3 border-t border-white/18 px-5 py-3">
-                  <span className={cn(CAPTION, 'flex-none select-none')}>from</span>
+                  <span className={cn(CAPTION, 'flex-none select-none')}>name</span>
                   <input
                     value={slip.name}
                     onChange={e => slip.setName(e.target.value)}
-                    placeholder="your name (optional)"
-                    aria-label="Your name (optional)"
+                    placeholder="your name (make one up if shy)"
+                    aria-label="Your name"
                     maxLength={REQUEST_NAME_MAX}
+                    className="v3-focus min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[12px] tracking-[0.08em] text-[#e6e0d4] outline-none placeholder:text-[#7c7669]"
+                  />
+                </div>
+                <div className="flex items-center gap-3 border-t border-white/18 px-5 py-3">
+                  <span className={cn(CAPTION, 'flex-none select-none')}>from</span>
+                  <input
+                    value={slip.location}
+                    onChange={e => slip.setLocation(e.target.value)}
+                    placeholder="where from (make it up if shy!)"
+                    aria-label="Where you are from"
+                    maxLength={REQUEST_LOCATION_MAX}
                     className="v3-focus min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[12px] tracking-[0.08em] text-[#e6e0d4] outline-none placeholder:text-[#7c7669]"
                   />
                 </div>

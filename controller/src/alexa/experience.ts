@@ -28,6 +28,9 @@ const MESSAGES: Record<AlexaLocale, {
   statusEmpty: string;
   help: string;
   requestPrompt: string;
+  requesterNamePrompt: string;
+  requesterLocationPrompt: string;
+  requesterIdentityRequired: string;
   requestAccepted: string;
   requestFailed: string;
   requestPending: string;
@@ -96,6 +99,9 @@ const MESSAGES: Record<AlexaLocale, {
     statusEmpty: 'You have no recent song request.',
     help: 'You can start or stop the radio, say I like this to heart the current song, request or dedicate a song, ask for a request reminder, ask what is playing, or ask what plays next.',
     requestPrompt: 'Please tell me the song, artist, album, or mood you want to request.',
+    requesterNamePrompt: 'Who should I say is making this request? We are not tracking you down for bad requests, so feel free to make up a name if you are shy.',
+    requesterLocationPrompt: 'And where are you listening from? Again, make up a place if you are shy.',
+    requesterIdentityRequired: 'I need a name and where you are from before I can play a request. Make them up if you are shy, and try again.',
     requestAccepted: 'Your request was sent to the booth. It will play when available.',
     requestFailed: 'I could not submit that request right now.',
     requestPending: 'Your latest request is still being matched. Ask again shortly for an update.',
@@ -164,6 +170,9 @@ const MESSAGES: Record<AlexaLocale, {
     statusEmpty: 'You have no recent song request.',
     help: 'You can start or stop the radio, say I like this to heart the current song, request or dedicate a song, ask for a request reminder, ask what is playing, or ask what plays next.',
     requestPrompt: 'Please tell me the song, artist, album, or mood you want to request.',
+    requesterNamePrompt: 'Who should I say is making this request? We are not tracking you down for bad requests, so feel free to make up a name if you are shy.',
+    requesterLocationPrompt: 'And where are you listening from? Again, make up a place if you are shy.',
+    requesterIdentityRequired: 'I need a name and where you are from before I can play a request. Make them up if you are shy, and try again.',
     requestAccepted: 'Your request was sent to the booth. It will play when available.',
     requestFailed: 'I could not submit that request right now.',
     requestPending: 'Your latest request is still being matched. Ask again shortly for an update.',
@@ -232,6 +241,9 @@ const MESSAGES: Record<AlexaLocale, {
     statusEmpty: 'आपकी कोई हाल की song request नहीं है।',
     help: 'आप radio शुरू या बंद कर सकते हैं, song request या dedication कर सकते हैं, reminder मांग सकते हैं, या अभी और अगला गाना पूछ सकते हैं।',
     requestPrompt: 'जिस song, artist, album या mood की request करनी है, वह बताइए।',
+    requesterNamePrompt: 'मैं इस request के लिए आपका क्या नाम बताऊँ? शर्म आती हो तो कोई भी नाम बना कर बता दीजिए।',
+    requesterLocationPrompt: 'और आप कहाँ से सुन रहे हैं? चाहें तो कोई भी जगह का नाम बता सकते हैं।',
+    requesterIdentityRequired: 'Request चलाने के लिए मुझे एक नाम और जगह चाहिए। चाहें तो बना कर बता दीजिए और फिर से कोशिश कीजिए।',
     requestAccepted: 'आपकी request booth को भेज दी गई है। उपलब्ध होने पर यह बजेगी।',
     requestFailed: 'अभी यह request भेजी नहीं जा सकी।',
     requestPending: 'आपकी latest request अभी match हो रही है। थोड़ी देर बाद status पूछिए।',

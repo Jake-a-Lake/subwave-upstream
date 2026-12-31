@@ -25,7 +25,7 @@ import { useDynamicStyle } from '@/hooks/useDynamicStyle';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/cn';
-import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 import { fmtTime, normalizeStationLocale } from '@/lib/format';
 import { useCoverSrc } from '@/hooks/useCoverSrc';
 import {
@@ -762,8 +762,18 @@ export default function PlatterSkin(_props: SkinProps) {
                   <input
                     value={slip.name}
                     onChange={e => slip.setName(e.target.value)}
-                    placeholder="your name (optional)"
+                    placeholder="your name (make one up if shy)"
                     maxLength={REQUEST_NAME_MAX}
+                    className="v3-focus min-w-0 flex-1 border-0 border-b border-soft-border bg-transparent pb-1 text-[12px] text-ink italic outline-none placeholder:text-muted/70"
+                  />
+                </div>
+                <div className="flex items-baseline gap-3">
+                  <span className="w-[76px] flex-none font-mono text-[10px] font-bold tracking-[0.16em] text-muted uppercase">From —</span>
+                  <input
+                    value={slip.location}
+                    onChange={e => slip.setLocation(e.target.value)}
+                    placeholder="where from (not tracking you down!)"
+                    maxLength={REQUEST_LOCATION_MAX}
                     className="v3-focus min-w-0 flex-1 border-0 border-b border-soft-border bg-transparent pb-1 text-[12px] text-ink italic outline-none placeholder:text-muted/70"
                   />
                 </div>

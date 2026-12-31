@@ -24,6 +24,14 @@
             {
               "name": "requestText",
               "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery"
             }
           ],
           "name": "RequestSongIntent",
@@ -56,6 +64,14 @@
           "slots": [
             {
               "name": "requestText",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -142,6 +158,16 @@
             "give me something like this",
             "something similar to this song",
             "play another song like this"
+          ],
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery"
+            }
           ]
         },
         {
@@ -150,6 +176,16 @@
             "another song by this artist",
             "play another by this artist",
             "give me another song from this artist"
+          ],
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery"
+            }
           ]
         },
         {
@@ -193,6 +229,14 @@
             },
             {
               "name": "dedicationTarget",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -262,12 +306,40 @@
         {
           "name": "AlexaDetailType",
           "values": [
-            { "name": { "value": "album" } },
-            { "name": { "value": "artist" } },
-            { "name": { "value": "year" } },
-            { "name": { "value": "genre" } },
-            { "name": { "value": "language" } },
-            { "name": { "value": "all", "synonyms": ["details", "everything"] } }
+            {
+              "name": {
+                "value": "album"
+              }
+            },
+            {
+              "name": {
+                "value": "artist"
+              }
+            },
+            {
+              "name": {
+                "value": "year"
+              }
+            },
+            {
+              "name": {
+                "value": "genre"
+              }
+            },
+            {
+              "name": {
+                "value": "language"
+              }
+            },
+            {
+              "name": {
+                "value": "all",
+                "synonyms": [
+                  "details",
+                  "everything"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -286,14 +358,154 @@
               "type": "AMAZON.SearchQuery",
               "elicitationRequired": true,
               "confirmationRequired": false,
-              "prompts": { "elicitation": "DedicationSongPrompt" }
+              "prompts": {
+                "elicitation": "DedicationSongPrompt"
+              }
             },
             {
               "name": "dedicationTarget",
               "type": "AMAZON.SearchQuery",
               "elicitationRequired": true,
               "confirmationRequired": false,
-              "prompts": { "elicitation": "DedicationTargetPrompt" }
+              "prompts": {
+                "elicitation": "DedicationTargetPrompt"
+              }
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "RequestSongIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requestText",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequestSongPrompt"
+              }
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReplaceRequestIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requestText",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "ReplaceRequestPrompt"
+              }
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MoreLikeThisIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "AnotherByArtistIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
             }
           ]
         }
@@ -303,13 +515,55 @@
       {
         "id": "DedicationSongPrompt",
         "variations": [
-          { "type": "PlainText", "value": "Tell me the song you want to dedicate." }
+          {
+            "type": "PlainText",
+            "value": "Tell me the song you want to dedicate."
+          }
         ]
       },
       {
         "id": "DedicationTargetPrompt",
         "variations": [
-          { "type": "PlainText", "value": "Who should I dedicate it to?" }
+          {
+            "type": "PlainText",
+            "value": "Who should I dedicate it to?"
+          }
+        ]
+      },
+      {
+        "id": "RequestSongPrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Please tell me the song, artist, album, or mood you want to request."
+          }
+        ]
+      },
+      {
+        "id": "ReplaceRequestPrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Tell me the new song, artist, album, or mood for the replacement request."
+          }
+        ]
+      },
+      {
+        "id": "RequesterNamePrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Who should I say is making this request? We are not tracking you down for bad requests, so feel free to make up a name if you are shy."
+          }
+        ]
+      },
+      {
+        "id": "RequesterLocationPrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "And where are you listening from? Again, make up a place if you are shy."
+          }
         ]
       }
     ]

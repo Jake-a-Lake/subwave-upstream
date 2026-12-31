@@ -6,7 +6,7 @@ import { ArrowUpRight, Radio } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { NowPlayingTrack, RequestResult, StationContext } from '@/lib/types';
 import { isRefusedOutcome, requestResultLabel } from '@/lib/request-outcome';
-import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 
 const SUCCESS_HOLD_MS = 2800;
 const POLL_INTERVAL_MS = 1500;
@@ -92,6 +92,8 @@ export interface RequestDrawerProps {
   setRequestText: (text: string) => void;
   requesterName: string;
   setRequesterName: (name: string) => void;
+  requesterLocation: string;
+  setRequesterLocation: (location: string) => void;
   isSubmitting: boolean;
   onSubmit: () => Promise<RequestResult | null>;
   onPoll?: (requestId: string) => Promise<RequestResult | null>;
@@ -106,6 +108,7 @@ export interface RequestDrawerProps {
 export default function RequestDrawer({
   requestText, setRequestText,
   requesterName, setRequesterName,
+  requesterLocation, setRequesterLocation,
   isSubmitting, onSubmit, onPoll, onClose,
   nowPlaying, context, closedMessage = null,
 }: RequestDrawerProps) {
@@ -196,7 +199,7 @@ export default function RequestDrawer({
     }
   };
 
-  const canSend = !isSubmitting && !!requestText.trim();
+  const canSend = !isSubmitting && !!requestText.trim() && !!requesterName.trim() && !!requesterLocation.trim();
 
   return (
     <m.div layout>
@@ -289,8 +292,21 @@ export default function RequestDrawer({
                     type="text"
                     value={requesterName}
                     onChange={e => setRequesterName(e.target.value)}
-                    placeholder="signed, your name (optional)"
+                    placeholder="your name (required — make one up if shy!)"
                     maxLength={REQUEST_NAME_MAX}
+                    className="v3-tab-num min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] tracking-[0.04em] text-ink placeholder:text-muted/70 focus:outline-none"
+                  />
+                </div>
+                <div className="mt-2 flex items-baseline gap-2 border-t border-soft-border/60 pt-2">
+                  <span className="[font-family:var(--font-display),Georgia,serif] text-[12px] leading-none text-muted italic">
+                    from
+                  </span>
+                  <input
+                    type="text"
+                    value={requesterLocation}
+                    onChange={e => setRequesterLocation(e.target.value)}
+                    placeholder="where from (make it up if shy!)"
+                    maxLength={REQUEST_LOCATION_MAX}
                     className="v3-tab-num min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] tracking-[0.04em] text-ink placeholder:text-muted/70 focus:outline-none"
                   />
                 </div>
@@ -298,8 +314,9 @@ export default function RequestDrawer({
             </div>
 
             <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              Describe a mood, a memory, an artist. Agentic AI DJ reads your note,
-              digs the library, and answers you on-air.
+              Describe a mood, a memory, an artist — and tell us who you are and where
+              you&apos;re from so the DJ can give you a shoutout. Not tracking you down
+              for bad requests, so feel free to make them up if you&apos;re shy!
             </p>
 
             <SuggestionChips

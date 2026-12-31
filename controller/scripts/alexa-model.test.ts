@@ -35,7 +35,15 @@ for (const locale of locales) {
     }
     const dialog = model.dialog.intents.find((intent: any) => intent.name === 'DedicationIntent');
     assert.equal(dialog.slots.every((slot: any) => slot.elicitationRequired === true), true);
-    assert.equal(model.prompts.length, 2);
+    assert.ok(dialog.slots.some((slot: any) => slot.name === 'requesterName'));
+    assert.ok(dialog.slots.some((slot: any) => slot.name === 'requesterLocation'));
+    for (const name of ['RequestSongIntent', 'MoreLikeThisIntent', 'AnotherByArtistIntent', 'ReplaceRequestIntent']) {
+      const entry = model.dialog.intents.find((intent: any) => intent.name === name);
+      assert.ok(entry, `missing dialog entry for ${name}`);
+      assert.ok(entry.slots.some((slot: any) => slot.name === 'requesterName' && slot.elicitationRequired === true));
+      assert.ok(entry.slots.some((slot: any) => slot.name === 'requesterLocation' && slot.elicitationRequired === true));
+    }
+    assert.equal(model.prompts.length, 6);
     assert.equal(model.languageModel.types.some((type: any) => type.name === 'AlexaDedicationTarget'), false);
   });
 }

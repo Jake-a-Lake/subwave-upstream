@@ -28,6 +28,14 @@
             {
               "name": "requestText",
               "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery"
             }
           ],
           "name": "RequestSongIntent",
@@ -73,6 +81,14 @@
           "slots": [
             {
               "name": "requestText",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -180,6 +196,16 @@
             "more like this",
             "aise hi aur gaane bajao",
             "इस गाने जैसा कुछ और चलाओ"
+          ],
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery"
+            }
           ]
         },
         {
@@ -189,6 +215,16 @@
             "इसी कलाकार का कोई और गाना सुनाओ",
             "another song by this artist",
             "same artist ka ek aur gaana"
+          ],
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery"
+            }
           ]
         },
         {
@@ -232,6 +268,14 @@
             },
             {
               "name": "dedicationTarget",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery"
+            },
+            {
+              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -296,12 +340,60 @@
         {
           "name": "AlexaDetailType",
           "values": [
-            { "name": { "value": "album", "synonyms": ["एल्बम"] } },
-            { "name": { "value": "artist", "synonyms": ["आर्टिस्ट", "कलाकार"] } },
-            { "name": { "value": "year", "synonyms": ["साल", "वर्ष"] } },
-            { "name": { "value": "genre", "synonyms": ["जॉनर", "शैली"] } },
-            { "name": { "value": "language", "synonyms": ["भाषा", "भाषे"] } },
-            { "name": { "value": "all", "synonyms": ["details", "पूरी जानकारी", "सब"] } }
+            {
+              "name": {
+                "value": "album",
+                "synonyms": [
+                  "एल्बम"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "artist",
+                "synonyms": [
+                  "आर्टिस्ट",
+                  "कलाकार"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "year",
+                "synonyms": [
+                  "साल",
+                  "वर्ष"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "genre",
+                "synonyms": [
+                  "जॉनर",
+                  "शैली"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "language",
+                "synonyms": [
+                  "भाषा",
+                  "भाषे"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "all",
+                "synonyms": [
+                  "details",
+                  "पूरी जानकारी",
+                  "सब"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -320,14 +412,154 @@
               "type": "AMAZON.SearchQuery",
               "elicitationRequired": true,
               "confirmationRequired": false,
-              "prompts": { "elicitation": "DedicationSongPrompt" }
+              "prompts": {
+                "elicitation": "DedicationSongPrompt"
+              }
             },
             {
               "name": "dedicationTarget",
               "type": "AMAZON.SearchQuery",
               "elicitationRequired": true,
               "confirmationRequired": false,
-              "prompts": { "elicitation": "DedicationTargetPrompt" }
+              "prompts": {
+                "elicitation": "DedicationTargetPrompt"
+              }
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "RequestSongIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requestText",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequestSongPrompt"
+              }
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReplaceRequestIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requestText",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "ReplaceRequestPrompt"
+              }
+            },
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MoreLikeThisIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
+            }
+          ]
+        },
+        {
+          "name": "AnotherByArtistIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "requesterName",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterNamePrompt"
+              }
+            },
+            {
+              "name": "requesterLocation",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": {
+                "elicitation": "RequesterLocationPrompt"
+              }
             }
           ]
         }
@@ -337,13 +569,55 @@
       {
         "id": "DedicationSongPrompt",
         "variations": [
-          { "type": "PlainText", "value": "जिस गाने को dedicate करना है, उसका नाम बताइए।" }
+          {
+            "type": "PlainText",
+            "value": "जिस गाने को dedicate करना है, उसका नाम बताइए।"
+          }
         ]
       },
       {
         "id": "DedicationTargetPrompt",
         "variations": [
-          { "type": "PlainText", "value": "यह dedication किसके लिए है?" }
+          {
+            "type": "PlainText",
+            "value": "यह dedication किसके लिए है?"
+          }
+        ]
+      },
+      {
+        "id": "RequestSongPrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "जिस song, artist, album या mood की request करनी है, वह बताइए।"
+          }
+        ]
+      },
+      {
+        "id": "ReplaceRequestPrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "नई replacement request के लिए song, artist, album या mood बताइए।"
+          }
+        ]
+      },
+      {
+        "id": "RequesterNamePrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "मैं इस request के लिए आपका क्या नाम बताऊँ? शर्म आती हो तो कोई भी नाम बना कर बता दीजिए।"
+          }
+        ]
+      },
+      {
+        "id": "RequesterLocationPrompt",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "और आप कहाँ से सुन रहे हैं? चाहें तो कोई भी जगह का नाम बता सकते हैं।"
+          }
         ]
       }
     ]

@@ -33,7 +33,7 @@ import { useElapsed } from '@/hooks/useElapsed';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { cn } from '@/lib/cn';
 import { fmtTime, normalizeStationLocale } from '@/lib/format';
-import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 import {
   contextLine,
   entryTime,
@@ -650,11 +650,22 @@ function RequestCard({
           <Input
             value={slip.name}
             onChange={e => slip.setName(e.target.value)}
-            placeholder="your name (optional)"
+            placeholder="your name (required — make one up if shy)"
             aria-label="Your name"
             maxLength={REQUEST_NAME_MAX}
             className={mob ? 'h-11' : undefined}
           />
+          <Input
+            value={slip.location}
+            onChange={e => slip.setLocation(e.target.value)}
+            placeholder="where you're from (make it up if shy!)"
+            aria-label="Where you are from"
+            maxLength={REQUEST_LOCATION_MAX}
+            className={mob ? 'h-11' : undefined}
+          />
+          <p className="text-[11px] leading-snug text-muted">
+            Not tracking you down for bad requests — make up a name and place if you&apos;re shy.
+          </p>
           <div className={cn('flex gap-2 pt-1', mob ? 'flex-col' : 'justify-end')}>
             {!mob && (
               <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -662,7 +673,7 @@ function RequestCard({
             <Button
               type="submit"
               variant="accent"
-              disabled={slip.sending || !slip.text.trim()}
+              disabled={slip.sending || !slip.text.trim() || !slip.name.trim() || !slip.location.trim()}
               className={mob ? 'h-11 w-full' : undefined}
             >
               {slip.sending ? 'Recording…' : 'Record request'}

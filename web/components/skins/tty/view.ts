@@ -68,7 +68,7 @@ export interface TtyLayout {
   scope: Rect | null;
   scene: Rect | null;
   /** The request prompt's fields, while it's open and asking. */
-  request: { text: Rect; name: Rect } | null;
+  request: { text: Rect; name: Rect; location: Rect } | null;
 }
 
 export interface BoothRow {
@@ -411,13 +411,13 @@ function ackPlacement(m: TtyModel, inner: Rect): { x: number; y: number; lines: 
   return { x: inner.x, y: inner.y + 1, lines: wrap(ack, Math.max(1, inner.columns)) };
 }
 
-/** The request box's height at `columns`: two rows inside, more for a closed
- *  line that wraps past them. */
+/** The request box's height at `columns`: three rows inside (request, name,
+ *  location), more for a closed line that wraps past them. */
 function requestRows(m: TtyModel, columns: number): number {
-  const inner = inset({ x: 0, y: 0, columns, rows: 4 }, [1, 2]);
+  const inner = inset({ x: 0, y: 0, columns, rows: 5 }, [1, 2]);
   const ack = ackPlacement(m, inner);
-  const used = ack ? ack.y - inner.y + ack.lines.length : 2;
-  return Math.max(2, used) + 2;
+  const used = ack ? ack.y - inner.y + ack.lines.length : 3;
+  return Math.max(3, used) + 2;
 }
 
 function requestPrompt(f: Frame, m: TtyModel, r: Rect, out: Target[]): TtyLayout['request'] {
@@ -439,11 +439,14 @@ function requestPrompt(f: Frame, m: TtyModel, r: Rect, out: Target[]): TtyLayout
   const status = m.request.sending ? 'sending…' : blinkOn(m) ? '▊' : ' ';
   const sw = widthOf('sending…');
   text(f, end - sw, y, status, m.request.sending ? S.accent : S.muted);
-  const from = '  --from ';
+  const from = '  --name ';
   const nx = text(f, inner.x, y + 1, from, S.muted);
+  const loc = '  --from ';
+  const lx = text(f, inner.x, y + 2, loc, S.muted);
   return {
     text: { x, y, columns: Math.max(1, end - sw - 1 - x), rows: 1 },
     name: { x: nx, y: y + 1, columns: Math.max(1, end - nx), rows: 1 },
+    location: { x: lx, y: y + 2, columns: Math.max(1, end - lx), rows: 1 },
   };
 }
 
