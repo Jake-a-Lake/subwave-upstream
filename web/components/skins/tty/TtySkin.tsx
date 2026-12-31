@@ -30,7 +30,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useElapsed } from '@/hooks/useElapsed';
 import { useClock } from '@/lib/hooks';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
-import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 import { fmtTime, normalizeStationLocale } from '@/lib/format';
 import { useCoverSrc } from '@/hooks/useCoverSrc';
 import { cn } from '@/lib/cn';
@@ -555,16 +555,6 @@ export default function TtySkin(_props: SkinProps) {
                   aria-label="Your name (required; make one up if shy)"
                   placeholder="your name (required — make one up if shy!)"
                   maxLength={REQUEST_NAME_MAX}
-                  className={fieldClass}
-                />
-                <input
-                  ref={cellRef(layout.request.location)}
-                  value={slip.location}
-                  onChange={e => slip.setLocation(e.target.value)}
-                  onKeyDown={onFieldKey}
-                  aria-label="Where you are from (required; make it up if shy)"
-                  placeholder="where from (required — we're not tracking you down!)"
-                  maxLength={REQUEST_LOCATION_MAX}
                   className={fieldClass}
                 />
               </>

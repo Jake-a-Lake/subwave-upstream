@@ -63,9 +63,6 @@ export interface RequestSlip {
   /** Required requester name; kept across requests in the session. */
   name: string;
   setName: (v: string) => void;
-  /** Required requester location; kept across requests in the session. */
-  location: string;
-  setLocation: (v: string) => void;
   /** Outcome line to show in place of the form, or null while composing.
    *  Upgrades in place once the pick resolves. */
   ack: string | null;
@@ -91,7 +88,6 @@ export function useRequestSlip(copy: RequestSlipCopy): RequestSlip {
   const closedMessage = requestsClosedMessage(usePlayerFeed().state);
   const [text, setText] = useState('');
   const [name, setName] = useState('');
-  const [location, setLocation] = useState('');
   const [ack, setAck] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<RequestOutcome | null>(null);
   const [sending, setSending] = useState(false);
@@ -147,7 +143,7 @@ export function useRequestSlip(copy: RequestSlipCopy): RequestSlip {
     stopPolling();
     setSending(true);
     try {
-      const res = await submitRequest(trimmed, name.trim(), location.trim());
+      const res = await submitRequest(trimmed, name.trim());
       setAck(res.success ? (res.ack || copy.sent) : (res.message || copy.refused));
       setOutcome(res.success ? 'sent' : 'refused');
       if (res.success) {
@@ -178,9 +174,9 @@ export function useRequestSlip(copy: RequestSlipCopy): RequestSlip {
   // Closed wins over a finished slip too: an answer to an earlier request is
   // stale once the station has closed, and the form must not come back.
   if (closedMessage && !sending) {
-    return { text, setText, name, setName, location, setLocation, ack: closedMessage, outcome: 'refused', reset, sending, send, closed: true };
+    return { text, setText, name, setName, ack: closedMessage, outcome: 'refused', reset, sending, send, closed: true };
   }
-  return { text, setText, name, setName, location, setLocation, ack, outcome, reset, sending, send, closed: false };
+  return { text, setText, name, setName, ack, outcome, reset, sending, send, closed: false };
 }
 
 export interface TrackLike {

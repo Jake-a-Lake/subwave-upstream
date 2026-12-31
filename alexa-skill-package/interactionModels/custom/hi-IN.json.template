@@ -32,10 +32,6 @@
             {
               "name": "requesterName",
               "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery"
             }
           ],
           "name": "RequestSongIntent",
@@ -85,10 +81,6 @@
             },
             {
               "name": "requesterName",
-              "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -201,10 +193,6 @@
             {
               "name": "requesterName",
               "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery"
             }
           ]
         },
@@ -219,10 +207,6 @@
           "slots": [
             {
               "name": "requesterName",
-              "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ]
@@ -272,10 +256,6 @@
             },
             {
               "name": "requesterName",
-              "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -433,15 +413,6 @@
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
               }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
-              }
             }
           ]
         },
@@ -466,15 +437,6 @@
               "confirmationRequired": false,
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
-              }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
               }
             }
           ]
@@ -501,15 +463,6 @@
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
               }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
-              }
             }
           ]
         },
@@ -526,15 +479,6 @@
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
               }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
-              }
             }
           ]
         },
@@ -550,15 +494,6 @@
               "confirmationRequired": false,
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
-              }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
               }
             }
           ]
@@ -607,16 +542,7 @@
         "variations": [
           {
             "type": "PlainText",
-            "value": "मैं इस request के लिए आपका क्या नाम बताऊँ? शर्म आती हो तो कोई भी नाम बना कर बता दीजिए।"
-          }
-        ]
-      },
-      {
-        "id": "RequesterLocationPrompt",
-        "variations": [
-          {
-            "type": "PlainText",
-            "value": "और आप कहाँ से सुन रहे हैं? चाहें तो कोई भी जगह का नाम बता सकते हैं।"
+            "value": "मैं इस request के लिए आपका क्या नाम बताऊँ? बिना नाम के गाना नहीं बजेगा — शर्म आती हो तो कोई भी नाम बना कर बता दीजिए।"
           }
         ]
       }

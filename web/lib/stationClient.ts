@@ -84,7 +84,7 @@ export interface StationClient {
   health(init?: { signal?: AbortSignal }): Promise<Response>;
   schedule(): Promise<SchedulePayload>;
   themes(): Promise<ThemesPayload>;
-  submitRequest(text: string, name: string, location: string): Promise<RequestResult>;
+  submitRequest(text: string, name: string): Promise<RequestResult>;
   /** 404 → status 'unknown'; network error → null so drawers keep polling. */
   requestStatus(requestId: string): Promise<RequestResult | null>;
   /** `songId` is what the client believes is on air; the controller rejects a
@@ -122,11 +122,11 @@ export function createStationClient(origin: StationOrigin): StationClient {
       if (!r.ok) throw new Error(`themes fetch ${r.status}`);
       return json<ThemesPayload>(r);
     },
-    submitRequest: async (text, name, location) => {
+    submitRequest: async (text, name) => {
       const r = await fetch(`${api}/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, name, location }),
+        body: JSON.stringify({ text, name }),
       });
       return json<RequestResult>(r);
     },

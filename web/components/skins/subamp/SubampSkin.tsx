@@ -25,7 +25,7 @@ import { useElapsed } from '@/hooks/useElapsed';
 import { useClock } from '@/lib/hooks';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import { cn } from '@/lib/cn';
-import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 import { fmtTime, normalizeStationLocale, type StationLocale } from '@/lib/format';
 import type { StationContext } from '@/lib/types';
 import {
@@ -465,28 +465,16 @@ export default function SubampSkin(_props: SkinProps) {
                 )}
               </div>
               {!slip.ack && (
-                <>
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="w-[68px] flex-none text-[10px] tracking-[0.14em] text-muted select-none">NAME —</span>
-                    <input
-                      value={slip.name}
-                      onChange={e => slip.setName(e.target.value)}
-                      placeholder="your name (make one up if shy)"
-                      maxLength={REQUEST_NAME_MAX}
-                      className="v3-focus min-w-0 flex-1 border-0 border-b border-[var(--line)] bg-transparent pb-0.5 font-mono text-[11px] text-ink italic outline-none placeholder:text-muted/70"
-                    />
-                  </div>
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="w-[68px] flex-none text-[10px] tracking-[0.14em] text-muted select-none">FROM —</span>
-                    <input
-                      value={slip.location}
-                      onChange={e => slip.setLocation(e.target.value)}
-                      placeholder="where from (make it up if shy!)"
-                      maxLength={REQUEST_LOCATION_MAX}
-                      className="v3-focus min-w-0 flex-1 border-0 border-b border-[var(--line)] bg-transparent pb-0.5 font-mono text-[11px] text-ink italic outline-none placeholder:text-muted/70"
-                    />
-                  </div>
-                </>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="w-[68px] flex-none text-[10px] tracking-[0.14em] text-muted select-none">FROM —</span>
+                  <input
+                    value={slip.name}
+                    onChange={e => slip.setName(e.target.value)}
+                    placeholder="your name (required — make one up if shy!)"
+                    maxLength={REQUEST_NAME_MAX}
+                    className="v3-focus min-w-0 flex-1 border-0 border-b border-[var(--line)] bg-transparent pb-0.5 font-mono text-[11px] text-ink italic outline-none placeholder:text-muted/70"
+                  />
+                </div>
               )}
             </form>
         </Window>

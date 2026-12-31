@@ -13,13 +13,14 @@ import * as budget from '../broadcast/dj-budget.js';
 import * as session from '../broadcast/session.js';
 import * as requestLog from '../broadcast/request-log.js';
 import * as listeners from '../broadcast/listeners.js';
+import { lookupLocation } from '../broadcast/geoip.js';
 import * as likes from '../broadcast/likes.js';
 import { generateQueuedRequestIntro } from '../broadcast/request-intro.js';
 import * as webhooks from '../broadcast/webhooks.js';
 import * as settings from '../settings.js';
 import { withDeadline } from '../llm/sdk.js';
 import {
-  sanitizeRequestText, stripScriptedOpener, formatRequester, cleanMissedArtist, stillInFlight, screenAck,
+  sanitizeRequestText, stripScriptedOpener, cleanRequesterName, cleanMissedArtist, stillInFlight, screenAck,
   isNamedRequester, sorryNoMatch,
 } from '../util/request-guard.js';
 import {
@@ -365,6 +366,8 @@ function recordOutcome(entry) {
       id: String(entry.id).slice(0, 8),
       requester: entry.requester,
       source: entry.source || 'browser',
+      ip: entry.ip ?? null,
+      geo: entry.geo ?? null,
       text: entry.text,
       rawText: entry.rawText ?? null,
       injection: entry.injection ?? null,
@@ -1346,7 +1349,6 @@ export type ListenerRequestSubmission = {
 interface ListenerRequestInput {
   text: string;
   name: string;
-  location: string;
   ip: string;
   source: ListenerRequestSource;
   alexaIdentity?: string;
@@ -1365,7 +1367,7 @@ export async function submitListenerRequest(input: ListenerRequestInput): Promis
 }
 
 async function admitListenerRequest(input: ListenerRequestInput, replacementId?: string): Promise<ListenerRequestSubmission> {
-  const parsed = listenerRequestSchema.safeParse({ text: input.text, name: input.name, location: input.location });
+  const parsed = listenerRequestSchema.safeParse({ text: input.text, name: input.name });
   if (!parsed.success) return { accepted: false, statusCode: 400, error: parsed.error.issues[0]?.message || 'Invalid request' };
   const stripped = stripScriptedOpener(sanitizeRequestText(parsed.data.text));
   if (!stripped.text) {
@@ -1393,12 +1395,12 @@ async function admitListenerRequest(input: ListenerRequestInput, replacementId?:
     return { accepted: false, statusCode: 503, message: "The DJ's on autopilot — requests reopen when someone's tuned in." };
   }
   const reservedNames = ['dj', 'admin', 'host', 'mod', 'moderator', (settings.get() as any)?.station || ''];
-  const requester = formatRequester(parsed.data.name, parsed.data.location, reservedNames);
-  if (!requester) {
+  const requester = cleanRequesterName(parsed.data.name, reservedNames);
+  if (!isNamedRequester(requester)) {
     return {
       accepted: false,
       statusCode: 400,
-      error: 'Tell us a name and where you’re from (make them up if you’re shy!).',
+      error: 'No name, no spin! Give us something to call you (make one up if you’re shy).',
     };
   }
   pruneRequests();
@@ -1435,6 +1437,8 @@ async function admitListenerRequest(input: ListenerRequestInput, replacementId?:
     injection: stripped.injection,
     source: input.source,
     clientKey: input.ip,
+    ip: input.source === 'alexa' ? null : input.ip,
+    geo: input.source === 'alexa' ? null : (lookupLocation(input.ip) ?? null),
     alexaIdentity: input.alexaIdentity,
     verifiedCandidate: input.verifiedCandidate,
     dedication,
@@ -1683,12 +1687,11 @@ export async function replaceLatestAlexaRequest(
   identity: string,
   text: string,
   name: string,
-  location: string,
 ): Promise<ListenerRequestSubmission> {
   const closed = alexaAdmissionClosed();
   if (closed) return closed;
   return withAlexaRequestLock(identity, () => admitListenerRequest({
-    text, name, location, ip: `alexa:${identity}`, source: 'alexa', alexaIdentity: identity,
+    text, name, ip: `alexa:${identity}`, source: 'alexa', alexaIdentity: identity,
   }, requestLedger.latestForAlexa(identity)?.id));
 }
 
@@ -1753,7 +1756,7 @@ router.post('/request', validatePublicBody(listenerRequestSchema), async (req, r
   // req.body is already the parsed shape. Only the cleaned text reaches the
   // session/prompts/air; the raw text is kept on the entry for the operator log.
   // The schema has bounded both the original text and its NFKC expansion.
-  const { text: rawText, name: rawName, location: rawLocation } = req.body as { text: string; name: string; location: string };
+  const { text: rawText, name: rawName } = req.body as { text: string; name: string };
   const stripped = stripScriptedOpener(sanitizeRequestText(rawText));
   const text = stripped.text;
   if (!text) {
@@ -1771,11 +1774,11 @@ router.post('/request', validatePublicBody(listenerRequestSchema), async (req, r
     s?.station || '',
     ...(Array.isArray(s?.personas) ? s.personas.map((p: any) => p?.name || '') : []),
   ];
-  const requester = formatRequester(rawName, rawLocation, reservedNames);
-  if (!requester) {
+  const requester = cleanRequesterName(rawName, reservedNames);
+  if (!isNamedRequester(requester)) {
     return res.status(400).json({
       success: false,
-      message: 'Tell us a name and where you’re from (make them up if you’re shy!).',
+      message: 'No name, no spin! Give us something to call you (make one up if you’re shy).',
     });
   }
 
@@ -1837,6 +1840,9 @@ router.post('/request', validatePublicBody(listenerRequestSchema), async (req, r
   const id = randomUUID();
   const entry: any = {
     id, status: 'pending', requester, text,
+    source: 'browser',
+    ip,
+    geo: lookupLocation(ip) ?? null,
     provider: settings.get().search?.provider || 'duckduckgo',
     rawText: sanitizeRequestText(rawText),
     injection: stripped.injection,

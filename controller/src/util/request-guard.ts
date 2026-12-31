@@ -1,7 +1,7 @@
 // Pure on-air safety policy for listener requests: the one chokepoint for
 // routes/request.ts and broadcast/dj-agent.ts. Never inline a copy of these
 // checks at a call site.
-import { DEDICATION_TARGET_MAX, REQUEST_DISPLAY_MAX, REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '../schemas/request.js';
+import { DEDICATION_TARGET_MAX, REQUEST_NAME_MAX } from '../schemas/request.js';
 
 // The ONE normaliser for listener text, run before every check below and before
 // the text is stored. NFKC folds full-width and compatibility forms onto their
@@ -178,31 +178,16 @@ function impersonatesReserved(name: string, reserved: string[]): boolean {
   return false;
 }
 
-export function cleanRequesterName(raw: string | null | undefined, reserved: string[] = [], maxLen = NAME_MAX): string {
+export function cleanRequesterName(raw: string | null | undefined, reserved: string[] = []): string {
   const cleaned = normalizeListenerText(raw)
     .replace(NAME_DISALLOWED, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, maxLen)
+    .slice(0, NAME_MAX)
     .trim();
   if (!cleaned) return ANON_REQUESTER;
   if (impersonatesReserved(cleaned, reserved)) return ANON_REQUESTER;
   return cleaned;
-}
-
-/**
- * Clean and combine a required requester name + location for air & logs.
- * Returns null if either part is empty/invalid or impersonates a reserved name.
- */
-export function formatRequester(
-  rawName: string | null | undefined,
-  rawLocation: string | null | undefined,
-  reserved: string[] = [],
-): string | null {
-  const name = cleanRequesterName(rawName, reserved, REQUEST_NAME_MAX);
-  const location = cleanRequesterName(rawLocation, reserved, REQUEST_LOCATION_MAX);
-  if (!isNamedRequester(name) || !isNamedRequester(location)) return null;
-  return `${name} from ${location}`.slice(0, REQUEST_DISPLAY_MAX).trim();
 }
 
 /**

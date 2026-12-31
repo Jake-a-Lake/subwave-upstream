@@ -195,7 +195,9 @@ router.post('/debug/discovery/compare', requireAdmin, async (_req, res) => {
 // restarts via request-log's on-disk JSONL.
 router.get('/requests', requireAdmin, (req, res) => {
   try {
-    res.json({ requests: requestLog.snapshot(50) });
+    const rawLimit = Number.parseInt(String(req.query.limit ?? '50'), 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(150, Math.max(1, rawLimit)) : 50;
+    res.json({ requests: requestLog.snapshot(limit) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -32,10 +32,6 @@
             {
               "name": "requesterName",
               "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery"
             }
           ],
           "name": "RequestSongIntent",
@@ -79,10 +75,6 @@
             },
             {
               "name": "requesterName",
-              "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -194,10 +186,6 @@
             {
               "name": "requesterName",
               "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery"
             }
           ]
         },
@@ -213,10 +201,6 @@
           "slots": [
             {
               "name": "requesterName",
-              "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ]
@@ -270,10 +254,6 @@
             },
             {
               "name": "requesterName",
-              "type": "AMAZON.SearchQuery"
-            },
-            {
-              "name": "requesterLocation",
               "type": "AMAZON.SearchQuery"
             }
           ],
@@ -414,15 +394,6 @@
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
               }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
-              }
             }
           ]
         },
@@ -447,15 +418,6 @@
               "confirmationRequired": false,
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
-              }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
               }
             }
           ]
@@ -482,15 +444,6 @@
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
               }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
-              }
             }
           ]
         },
@@ -507,15 +460,6 @@
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
               }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
-              }
             }
           ]
         },
@@ -531,15 +475,6 @@
               "confirmationRequired": false,
               "prompts": {
                 "elicitation": "RequesterNamePrompt"
-              }
-            },
-            {
-              "name": "requesterLocation",
-              "type": "AMAZON.SearchQuery",
-              "elicitationRequired": true,
-              "confirmationRequired": false,
-              "prompts": {
-                "elicitation": "RequesterLocationPrompt"
               }
             }
           ]
@@ -588,16 +523,7 @@
         "variations": [
           {
             "type": "PlainText",
-            "value": "Who should I say is making this request? We are not tracking you down for bad requests, so feel free to make up a name if you are shy."
-          }
-        ]
-      },
-      {
-        "id": "RequesterLocationPrompt",
-        "variations": [
-          {
-            "type": "PlainText",
-            "value": "And where are you listening from? Again, make up a place if you are shy."
+            "value": "Who should I say is making this request? No name, no spin — and we are not tracking you down for bad requests, so make up a name if you are shy."
           }
         ]
       }

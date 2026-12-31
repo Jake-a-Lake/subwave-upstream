@@ -22,6 +22,7 @@ import { SectionDial } from './stats/SectionDial';
 import { FrontPanel } from './stats/FrontPanel';
 import { WeekRecap } from './stats/WeekRecap';
 import { Listening } from './stats/Listening';
+import { RequestLogPanel } from './stats/RequestLogPanel';
 import { OnAir } from './stats/OnAir';
 import { EngineRoom } from './stats/EngineRoom';
 import { Rack } from './stats/Rack';
@@ -31,6 +32,7 @@ import type {
   ConnectionsResponse,
   ListenerHistoryResponse,
   ListenersResponse,
+  RequestLogResponse,
   StatsResponse,
   SystemResponse,
   WeekRecap as WeekRecapResponse,
@@ -132,6 +134,17 @@ export default function StatsPanel() {
     },
   });
 
+  // /requests?limit=150 — durable listener request log (name, IP, GeoIP, time), 30s.
+  const requestLogQuery = useAdminQuery<RequestLogResponse>({
+    key: statsKeys.requestLog(),
+    adminFetch,
+    enabled,
+    staleTime: 0,
+    refetchInterval: () => 30_000,
+    placeholderData: previous => previous,
+    request: (fetcher, signal) => adminJson(fetcher, '/requests?limit=150', undefined, signal),
+  });
+
   // /system — host and per-container CPU/memory, 30s (~1s per container to
   // sample). Feeds the front panel's Host row as well as the rack. Soft-fails.
   const systemQuery = useAdminQuery<SystemResponse>({
@@ -212,6 +225,8 @@ export default function StatsPanel() {
           historySearch={historySearch}
           onHistorySearch={setHistorySearch}
         />
+
+        <RequestLogPanel data={requestLogQuery.data ?? null} />
 
         <OnAir
           recap={recap}

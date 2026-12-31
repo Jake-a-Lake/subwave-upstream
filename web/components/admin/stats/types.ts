@@ -266,3 +266,28 @@ export interface SystemResponse {
   containers?: ContainerUsage[];
   error?: string;
 }
+
+export interface RequestLogGeo {
+  country?: string;
+  region?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface RequestLogEntry {
+  t: string;
+  id?: string;
+  requester?: string | null;
+  source?: string | null;
+  ip?: string | null;
+  geo?: RequestLogGeo | null;
+  text?: string | null;
+  status?: string | null;
+  track?: { title?: string; artist?: string; id?: string } | null;
+}
+
+export interface RequestLogResponse {
+  requests?: RequestLogEntry[];
+  error?: string;
+}

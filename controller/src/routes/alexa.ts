@@ -119,7 +119,6 @@ export interface AlexaRuntime {
   submitRequest?: (input: {
     text: string;
     name?: string;
-    location?: string;
     userId: string;
     verifiedCandidate?: AlexaVerifiedCandidate;
     personId?: string;
@@ -134,7 +133,7 @@ export interface AlexaRuntime {
   clearReminderConsent?: (identity: string, requestId: string) => Promise<boolean>;
   reminderClient?: AlexaReminderClient;
   cancelRequest?: (identity: string) => Promise<ListenerRequestStatus | null>;
-  replaceRequest?: (identity: string, text: string, name?: string, location?: string) => Promise<AlexaSubmitResult>;
+  replaceRequest?: (identity: string, text: string, name?: string) => Promise<AlexaSubmitResult>;
   previewRequest?: (text: string) => Promise<AlexaRequestCandidate[]>;
   likeCurrentTrack?: (input: { userId: string; personId?: string }) => Promise<AlexaLikeResult>;
   listenerFeatures?: AlexaListenerFeatureService;
@@ -216,14 +215,13 @@ function defaultRuntime(): AlexaRuntime {
       .map(item => toAlexaTrack(item.track))
       .filter((track): track is AlexaTrack => track !== null),
     previous: () => toAlexaTrack(queue.history[0]?.track),
-    submitRequest: ({ text, name = '', location = '', userId, verifiedCandidate, personId, dedication }) => {
+    submitRequest: ({ text, name = '', userId, verifiedCandidate, personId, dedication }) => {
       const identity = personId
         ? alexaIdentityKey(personId, 'person')
         : alexaIdentityKey(userId || 'unknown');
       return submitListenerRequest({
         text,
         name,
-        location,
         ip: `alexa:${identity}`,
         source: 'alexa',
         alexaIdentity: identity,
@@ -247,7 +245,7 @@ function defaultRuntime(): AlexaRuntime {
     findReminderConsent: (identity, permissionToken) => getAlexaReminderConsent(identity, permissionToken),
     clearReminderConsent: (identity, requestId) => clearAlexaReminderConsent(identity, requestId),
     cancelRequest: identity => cancelLatestAlexaRequest(identity),
-    replaceRequest: (identity, text, name = '', location = '') => replaceLatestAlexaRequest(identity, text, name, location).then(result => result.accepted
+    replaceRequest: (identity, text, name = '') => replaceLatestAlexaRequest(identity, text, name).then(result => result.accepted
       ? { accepted: true, statusCode: 202 as const, requestId: result.requestId, status: 'pending' as const }
       : result),
     previewRequest: previewAlexaRequest,
@@ -907,36 +905,24 @@ function clearRequestClarification(input: any): void {
   delete attributes.alexaRequestCandidates;
   delete attributes.alexaRequestText;
   delete attributes.alexaRequesterName;
-  delete attributes.alexaRequesterLocation;
   saveSessionAttributes(input, attributes);
 }
 
-function readRequesterIdentity(input: any): { name: string; location: string } {
+function readRequesterName(input: any): string {
   const slots = input.requestEnvelope?.request?.intent?.slots || {};
   const attrs = sessionAttributes(input);
-  const name = String(slots.requesterName?.value || attrs.alexaRequesterName || '').trim();
-  const location = String(slots.requesterLocation?.value || attrs.alexaRequesterLocation || '').trim();
-  return { name, location };
+  return String(slots.requesterName?.value || attrs.alexaRequesterName || '').trim();
 }
 
-function requesterIdentityDialogResponse(
+function requesterNameDialogResponse(
   input: any,
   copy: ReturnType<typeof messages>,
 ) {
-  const { name, location } = readRequesterIdentity(input);
-  if (!name) {
+  if (!readRequesterName(input)) {
     return input.responseBuilder
       .speak(copy.requesterNamePrompt)
       .reprompt(copy.requesterNamePrompt)
       .addElicitSlotDirective('requesterName')
-      .withShouldEndSession(false)
-      .getResponse();
-  }
-  if (!location) {
-    return input.responseBuilder
-      .speak(copy.requesterLocationPrompt)
-      .reprompt(copy.requesterLocationPrompt)
-      .addElicitSlotDirective('requesterLocation')
       .withShouldEndSession(false)
       .getResponse();
   }
@@ -958,14 +944,13 @@ function clarificationResponse(
   runtime: AlexaRuntime,
   candidate: AlexaRequestCandidate,
   remaining: AlexaRequestCandidate[],
-  requester?: { name: string; location: string },
+  requesterName?: string,
 ) {
   const copy = messages(inputLocale(input));
   const attributes = sessionAttributes(input);
   attributes.alexaRequestCandidates = [candidate, ...remaining];
-  if (requester) {
-    attributes.alexaRequesterName = requester.name;
-    attributes.alexaRequesterLocation = requester.location;
+  if (requesterName) {
+    attributes.alexaRequesterName = requesterName;
   }
   saveSessionAttributes(input, attributes);
   const track = candidateTrack(candidate);
@@ -1091,9 +1076,9 @@ async function listenerFeatureRequestResponse(
   kind: 'moreLikeThis' | 'anotherByArtist',
 ) {
   const copy = messages(inputLocale(input));
-  const identityPrompt = requesterIdentityDialogResponse(input, copy);
-  if (identityPrompt) return identityPrompt;
-  const requester = readRequesterIdentity(input);
+  const namePrompt = requesterNameDialogResponse(input, copy);
+  if (namePrompt) return namePrompt;
+  const requesterName = readRequesterName(input);
   let result;
   try {
     result = kind === 'moreLikeThis'
@@ -1109,14 +1094,14 @@ async function listenerFeatureRequestResponse(
   const userId = alexaUserId(input) || 'unknown';
   const personId = alexaPersonId(input) || undefined;
   const requestText = verifiedRequestText(candidate);
-  const parsed = listenerRequestSchema.safeParse({ text: requestText, name: requester.name, location: requester.location });
+  const parsed = listenerRequestSchema.safeParse({ text: requestText, name: requesterName });
   if (!parsed.success) return requestSpeech(input, copy.requesterIdentityRequired);
   const verified = verifiedCandidateFor(candidate);
   let submitted: AlexaSubmitResult;
   try {
     submitted = runtime.submitRequest
-      ? await runtime.submitRequest({ text: parsed.data.text, name: parsed.data.name, location: parsed.data.location, userId, verifiedCandidate: verified, personId })
-      : await defaultRuntime().submitRequest!({ text: parsed.data.text, name: parsed.data.name, location: parsed.data.location, userId, verifiedCandidate: verified, personId });
+      ? await runtime.submitRequest({ text: parsed.data.text, name: parsed.data.name, userId, verifiedCandidate: verified, personId })
+      : await defaultRuntime().submitRequest!({ text: parsed.data.text, name: parsed.data.name, userId, verifiedCandidate: verified, personId });
   } catch {
     return requestSpeech(input, copy.featureFailed);
   }
@@ -1219,7 +1204,7 @@ function dedicationDialogResponse(input: any, copy: ReturnType<typeof messages>)
       .withShouldEndSession(false)
       .getResponse();
   }
-  return requesterIdentityDialogResponse(input, copy);
+  return requesterNameDialogResponse(input, copy);
 }
 
 async function dedicationResponse(input: any, runtime: AlexaRuntime) {
@@ -1230,8 +1215,8 @@ async function dedicationResponse(input: any, runtime: AlexaRuntime) {
   const requestText = String(input.requestEnvelope.request.intent?.slots?.requestText?.value || '').trim();
   const rawTarget = String(input.requestEnvelope.request.intent?.slots?.dedicationTarget?.value || '').trim();
   const target = cleanDedicationTarget(rawTarget);
-  const requester = readRequesterIdentity(input);
-  const parsed = listenerRequestSchema.safeParse({ text: requestText, name: requester.name, location: requester.location });
+  const requesterName = readRequesterName(input);
+  const parsed = listenerRequestSchema.safeParse({ text: requestText, name: requesterName });
   if (!parsed.success || !target) {
     return requestSpeech(input, !target ? copy.dedicationTargetPrompt : copy.requesterIdentityRequired);
   }
@@ -1239,8 +1224,8 @@ async function dedicationResponse(input: any, runtime: AlexaRuntime) {
   const personId = alexaPersonId(input) || undefined;
   const dedication = { target, locale: inputLocale(input) as 'en-US' | 'en-IN' | 'hi-IN' };
   const result = runtime.submitRequest
-    ? await runtime.submitRequest({ text: parsed.data.text, name: parsed.data.name, location: parsed.data.location, userId, personId, dedication })
-    : await defaultRuntime().submitRequest!({ text: parsed.data.text, name: parsed.data.name, location: parsed.data.location, userId, personId, dedication });
+    ? await runtime.submitRequest({ text: parsed.data.text, name: parsed.data.name, userId, personId, dedication })
+    : await defaultRuntime().submitRequest!({ text: parsed.data.text, name: parsed.data.name, userId, personId, dedication });
   return requestSpeech(
     input,
     result.accepted ? copy.dedicationAccepted : dynamicSpeech(result.message || result.error, copy.dedicationFailed),
@@ -1502,10 +1487,10 @@ async function requestSongResponse(input: any, runtime: AlexaRuntime) {
       .withShouldEndSession(false)
       .getResponse();
   }
-  const identityPrompt = requesterIdentityDialogResponse(input, copy);
-  if (identityPrompt) return identityPrompt;
-  const requester = readRequesterIdentity(input);
-  const parsed = listenerRequestSchema.safeParse({ text: rawText, name: requester.name, location: requester.location });
+  const namePrompt = requesterNameDialogResponse(input, copy);
+  if (namePrompt) return namePrompt;
+  const requesterName = readRequesterName(input);
+  const parsed = listenerRequestSchema.safeParse({ text: rawText, name: requesterName });
   if (!parsed.success) {
     return requestSpeech(input, copy.requesterIdentityRequired);
   }
@@ -1513,10 +1498,7 @@ async function requestSongResponse(input: any, runtime: AlexaRuntime) {
     try {
       const candidates = await runtime.previewRequest(parsed.data.text);
       if (candidates.length > 1) {
-        return clarificationResponse(input, runtime, candidates[0], candidates.slice(1), {
-          name: parsed.data.name,
-          location: parsed.data.location,
-        });
+        return clarificationResponse(input, runtime, candidates[0], candidates.slice(1), parsed.data.name);
       }
     } catch {
       // Preview is an optional voice convenience. The normal request pipeline
@@ -1526,8 +1508,8 @@ async function requestSongResponse(input: any, runtime: AlexaRuntime) {
   const userId = alexaUserId(input) || 'unknown';
   const personId = alexaPersonId(input) || undefined;
   const result = runtime.submitRequest
-    ? await runtime.submitRequest({ text: parsed.data.text, name: parsed.data.name, location: parsed.data.location, userId, personId })
-    : await defaultRuntime().submitRequest!({ text: parsed.data.text, name: parsed.data.name, location: parsed.data.location, userId, personId });
+    ? await runtime.submitRequest({ text: parsed.data.text, name: parsed.data.name, userId, personId })
+    : await defaultRuntime().submitRequest!({ text: parsed.data.text, name: parsed.data.name, userId, personId });
   if (result.accepted) {
     return requestSpeech(input, copy.requestAccepted);
   }
@@ -1553,9 +1535,9 @@ async function confirmationResponse(input: any, runtime: AlexaRuntime, confirmed
   }
 
   const selected = candidates[0];
-  const requester = readRequesterIdentity(input);
+  const requesterName = readRequesterName(input);
   clearRequestClarification(input);
-  if (!requester.name || !requester.location) {
+  if (!requesterName) {
     return requestSpeech(input, copy.requesterIdentityRequired);
   }
   const userId = alexaUserId(input) || 'unknown';
@@ -1563,8 +1545,8 @@ async function confirmationResponse(input: any, runtime: AlexaRuntime, confirmed
   const text = `play "${selected.title}" by "${selected.artist}"`;
   const verifiedCandidate = verifiedCandidateFor(selected);
   const result = runtime.submitRequest
-    ? await runtime.submitRequest!({ text, name: requester.name, location: requester.location, userId, personId, verifiedCandidate })
-    : await defaultRuntime().submitRequest!({ text, name: requester.name, location: requester.location, userId, personId, verifiedCandidate });
+    ? await runtime.submitRequest!({ text, name: requesterName, userId, personId, verifiedCandidate })
+    : await defaultRuntime().submitRequest!({ text, name: requesterName, userId, personId, verifiedCandidate });
   if (!result.accepted) {
     return requestSpeech(input, dynamicSpeech(result.message || result.error, copy.requestFailed));
   }
@@ -1646,18 +1628,18 @@ async function replaceRequestResponse(input: any, runtime: AlexaRuntime) {
       .withShouldEndSession(false)
       .getResponse();
   }
-  const identityPrompt = requesterIdentityDialogResponse(input, copy);
-  if (identityPrompt) return identityPrompt;
-  const requester = readRequesterIdentity(input);
-  const parsed = listenerRequestSchema.safeParse({ text: rawText, name: requester.name, location: requester.location });
+  const namePrompt = requesterNameDialogResponse(input, copy);
+  if (namePrompt) return namePrompt;
+  const requesterName = readRequesterName(input);
+  const parsed = listenerRequestSchema.safeParse({ text: rawText, name: requesterName });
   if (!parsed.success) return requestSpeech(input, copy.requesterIdentityRequired);
   const identity = alexaRequestIdentity(input);
   const before = runtime.latestRequestStatus
     ? await runtime.latestRequestStatus(identity)
     : await defaultRuntime().latestRequestStatus!(identity);
   const result = runtime.replaceRequest
-    ? await runtime.replaceRequest(identity, parsed.data.text, parsed.data.name, parsed.data.location)
-    : await defaultRuntime().replaceRequest!(identity, parsed.data.text, parsed.data.name, parsed.data.location);
+    ? await runtime.replaceRequest(identity, parsed.data.text, parsed.data.name)
+    : await defaultRuntime().replaceRequest!(identity, parsed.data.text, parsed.data.name);
   if (before?.requestId) {
     const after = result.accepted ? null : await reminderStatus(runtime, identity, before.requestId);
     if (result.accepted || after?.phase === 'cancelled') {

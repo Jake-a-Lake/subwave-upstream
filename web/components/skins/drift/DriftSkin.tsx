@@ -26,7 +26,7 @@ import { useElapsed } from '@/hooks/useElapsed';
 import { useClock } from '@/lib/hooks';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import { cn } from '@/lib/cn';
-import { REQUEST_LOCATION_MAX, REQUEST_NAME_MAX } from '@/lib/schemas.generated';
+import { REQUEST_NAME_MAX } from '@/lib/schemas.generated';
 import { fmtTime, normalizeStationLocale, type StationLocale } from '@/lib/format';
 import type { StationContext } from '@/lib/types';
 import {
@@ -590,24 +590,13 @@ export default function DriftSkin(_props: SkinProps) {
                   </button>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">name</span>
+                  <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">from</span>
                   <input
                     value={slip.name}
                     onChange={e => slip.setName(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Escape') setPanelOpen(false); }}
-                    placeholder="your name (make one up if shy)"
+                    placeholder="your name (required — make one up if shy!)"
                     maxLength={REQUEST_NAME_MAX}
-                    className="v3-focus min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] text-ink italic outline-none placeholder:text-muted/70"
-                  />
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">from</span>
-                  <input
-                    value={slip.location}
-                    onChange={e => slip.setLocation(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Escape') setPanelOpen(false); }}
-                    placeholder="where from (make it up if shy!)"
-                    maxLength={REQUEST_LOCATION_MAX}
                     className="v3-focus min-w-0 flex-1 border-0 bg-transparent p-0 text-[12px] text-ink italic outline-none placeholder:text-muted/70"
                   />
                 </div>

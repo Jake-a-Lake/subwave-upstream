@@ -17,6 +17,7 @@ const STATIONS = [
   { id: 'stats-glance', label: 'At a glance' },
   { id: 'stats-week', label: 'This week' },
   { id: 'stats-audience', label: 'Audience' },
+  { id: 'stats-requests', label: 'Requests' },
   { id: 'stats-on-air', label: 'On air' },
   { id: 'stats-engine', label: 'Engine room' },
   { id: 'stats-rack', label: 'The rack' },
@@ -138,8 +139,8 @@ export function SectionDial() {
       className="sticky top-[49px] z-10 border border-ink bg-[var(--card-bg)]"
     >
       <div ref={stripRef} className="[scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden">
-        <div className="relative min-w-[700px]">
-          <ol className="m-0 grid list-none grid-cols-7 p-0">
+        <div className="relative min-w-[800px]">
+          <ol className="m-0 grid list-none grid-cols-8 p-0">
             {STATIONS.map((station, i) => (
               <li key={station.id} className="min-w-0">
                 <a
