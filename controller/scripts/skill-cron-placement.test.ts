@@ -27,7 +27,14 @@ process.env.STATE_DIR = root;
 
 const settings = await import('../src/settings.js');
 const { queue } = await import('../src/broadcast/queue.js');
-const { skillCronTalkClaim, speakSkillCron } = await import('../src/broadcast/scheduler.js');
+const {
+  clearSkillCronQueue,
+  drainSkillCronQueue,
+  PENDING_SKILL_CRON_MAX_AGE_MS,
+  skillCronQueue,
+  skillCronTalkClaim,
+  speakSkillCron,
+} = await import('../src/broadcast/scheduler.js');
 const { currentTalkAir, inTalkAirScope, scheduledTalkAir, suppressScheduledSpeechDuringHandoff } =
   await import('../src/broadcast/talk-air.js');
 
@@ -67,12 +74,15 @@ test('with the switch on a cron fire speaks inside the next-track scope', async 
   assert.deepEqual(await fire(), { air: 'next-track', scoped: true, droppedDuringHandoff: true });
 });
 
-test('with the switch on a cron fire stands down before generating while a clip waits', async () => {
+test('with the switch on a cron fire queues before generating while a clip waits', async () => {
   await settings.update({ djTalkOnlyBetweenTracks: true } as never);
+  clearSkillCronQueue();
   queue._pendingVoice = null;
   queue.holdForNextTrack('station-id', clip('ident'));
   assert.equal(await fire(), null, 'the skill never ran');
   assert.equal(queue.pendingVoiceTalk()?.kind, 'station-id', 'and the ident keeps the boundary');
+  assert.deepEqual(skillCronQueue().map((e) => e.kind), ['news'], 'and the fire waits in the queue');
+  clearSkillCronQueue();
   queue._pendingVoice = null;
 });
 
@@ -101,7 +111,78 @@ test('with the switch off a cron fire takes no claim', async () => {
   assert.equal(claim, null);
 });
 
+test('with the switch on a cron fire queues instead of dropping while a clip waits', async () => {
+  await settings.update({ djTalkOnlyBetweenTracks: true } as never);
+  clearSkillCronQueue();
+  queue._pendingVoice = null;
+  queue.holdForNextTrack('station-id', clip('ident'));
+  assert.equal(await fire('sky-events'), null, 'the skill did not run while busy');
+  assert.equal(queue.pendingVoiceTalk()?.kind, 'station-id', 'and the ident keeps the boundary');
+  assert.deepEqual(skillCronQueue().map((e) => e.kind), ['sky-events'], 'sky-events is queued');
+
+  // Duplicate fire while queued does not enqueue twice.
+  assert.equal(await fire('sky-events'), null);
+  assert.deepEqual(skillCronQueue().map((e) => e.kind), ['sky-events']);
+
+  // Still busy — drain leaves it queued.
+  assert.equal(drainSkillCronQueue(), null);
+  assert.deepEqual(skillCronQueue().map((e) => e.kind), ['sky-events']);
+
+  // Boundary clears — drain runs the queued cron in next-track scope and claims it.
+  queue._pendingVoice = null;
+  let seenClaim: unknown = null;
+  let seenAir = '';
+  clearSkillCronQueue();
+  queue.holdForNextTrack('station-id', clip('ident'));
+  await speakSkillCron('holiday-greetings', 'next-track', async () => {
+    seenClaim = skillCronTalkClaim();
+    seenAir = currentTalkAir();
+  });
+  queue._pendingVoice = null;
+  const p = drainSkillCronQueue();
+  assert.ok(p, 'drain started the queued cron');
+  assert.equal(skillCronTalkClaim()?.kind, 'holiday-greetings', 'claim is taken synchronously');
+  await p;
+  assert.equal(seenAir, 'next-track');
+  assert.equal((seenClaim as { kind?: string } | null)?.kind, 'holiday-greetings');
+  assert.equal(skillCronTalkClaim(), null, 'claim is released after drain');
+  assert.equal(skillCronQueue().length, 0);
+});
+
+test('queued cron entries expire after PENDING_SKILL_CRON_MAX_AGE_MS', async () => {
+  await settings.update({ djTalkOnlyBetweenTracks: true } as never);
+  clearSkillCronQueue();
+  queue._pendingVoice = null;
+  queue.holdForNextTrack('station-id', clip('ident'));
+  let ran = false;
+  await speakSkillCron('sky-events', 'next-track', async () => { ran = true; });
+  assert.equal(skillCronQueue().length, 1);
+
+  queue._pendingVoice = null;
+  const future = Date.now() + PENDING_SKILL_CRON_MAX_AGE_MS + 1;
+  assert.equal(drainSkillCronQueue(future), null);
+  assert.equal(ran, false, 'expired cron does not fire');
+  assert.equal(skillCronQueue().length, 0);
+});
+
+test('queued cron drains in FIFO order across multiple skills', async () => {
+  await settings.update({ djTalkOnlyBetweenTracks: true } as never);
+  clearSkillCronQueue();
+  queue._pendingVoice = null;
+  queue.holdForNextTrack('station-id', clip('ident'));
+  const order: string[] = [];
+  await speakSkillCron('holiday-greetings', 'next-track', async () => { order.push('holiday-greetings'); });
+  await speakSkillCron('sky-events', 'next-track', async () => { order.push('sky-events'); });
+  assert.deepEqual(skillCronQueue().map((e) => e.kind), ['holiday-greetings', 'sky-events']);
+
+  queue._pendingVoice = null;
+  await drainSkillCronQueue();
+  await drainSkillCronQueue();
+  assert.deepEqual(order, ['holiday-greetings', 'sky-events']);
+});
+
 test.after(async () => {
+  clearSkillCronQueue();
   queue._pendingVoice = null;
   await settings.update({ djTalkOnlyBetweenTracks: false } as never);
   await removeTempDir(root);

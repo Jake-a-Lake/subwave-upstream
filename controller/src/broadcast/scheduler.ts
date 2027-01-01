@@ -1249,6 +1249,12 @@ async function talkTick() {
   }
   const rolled = lastRoll?.hourKey === stationHourKey(now) ? lastRoll.roll : null;
 
+  // Drain any queued skill-cron fire before planning slot rows. The claim is
+  // taken synchronously before drainSkillCronQueue() hits any await, so
+  // talkTickPlan() below immediately sees skillCronTalkClaim() and holds its
+  // rows while the queued cron generates.
+  void drainSkillCronQueue();
+
   // runTalkSlot traps the segments themselves; this covers the planning.
   let plans: TalkPlan[] = [];
   try {
@@ -1455,6 +1461,79 @@ const skillCronTasks = new Map<string, ScheduledTask>();
 // to take.
 let skillCronTalkInFlight: { kind: string; at: number } | null = null;
 
+// Queued per-skill cron fires waiting for an open track boundary when
+// djTalkOnlyBetweenTracks is enabled. Same 20-minute max age as waiting voice
+// clips so a stale timer never fires long after a sustained outage or episode.
+export const PENDING_SKILL_CRON_MAX_AGE_MS = 20 * 60_000;
+interface QueuedSkillCron {
+  kind: string;
+  enqueuedAt: number;
+  speak: () => Promise<void>;
+}
+const skillCronPending: QueuedSkillCron[] = [];
+
+export function skillCronQueue(): Array<{ kind: string; enqueuedAt: number }> {
+  return skillCronPending.map(({ kind, enqueuedAt }) => ({ kind, enqueuedAt }));
+}
+
+export function clearSkillCronQueue(): void {
+  skillCronPending.length = 0;
+}
+
+function pruneExpiredSkillCrons(nowMs: number): void {
+  for (let i = skillCronPending.length - 1; i >= 0; i--) {
+    if (nowMs - skillCronPending[i].enqueuedAt > PENDING_SKILL_CRON_MAX_AGE_MS) {
+      const [expired] = skillCronPending.splice(i, 1);
+      queue.log('scheduler', `[skills] queued cron "${expired.kind}" expired before a boundary opened`);
+    }
+  }
+}
+
+function runClaimedSkillCron(kind: string, speak: () => Promise<void>, nowMs: number): Promise<void> {
+  skillCronTalkInFlight = { kind, at: nowMs };
+  return (async () => {
+    try {
+      await withTalkAir('next-track', speak);
+    } catch (err: any) {
+      queue.log('error', `[skills] queued cron "${kind}" failed: ${err?.message || err}`);
+    } finally {
+      skillCronTalkInFlight = null;
+    }
+  })();
+}
+
+// Drain the oldest queued skill cron if the next-track boundary is open (or
+// immediately if djTalkOnlyBetweenTracks was turned off while it waited).
+// Takes skillCronTalkInFlight synchronously before any await so callers like
+// talkTick() see the claim on the very same tick.
+export function drainSkillCronQueue(nowMs = Date.now()): Promise<void> | null {
+  pruneExpiredSkillCrons(nowMs);
+  if (skillCronPending.length === 0) return null;
+
+  const air = scheduledTalkAir();
+  if (air !== 'next-track') {
+    const next = skillCronPending.shift()!;
+    queue.log('scheduler', `[skills] cron "${next.kind}" drained immediately (between-tracks placement is off)`);
+    return (async () => {
+      try {
+        await next.speak();
+      } catch (err: any) {
+        queue.log('error', `[skills] queued cron "${next.kind}" failed: ${err?.message || err}`);
+      }
+    })();
+  }
+
+  const head = skillCronPending[0];
+  const refusal = skillCronTalkStandDownReason(
+    head.kind, air, skillCronTalkInFlight?.kind ?? null, queue.pendingVoiceTalk(), nowMs,
+  );
+  if (refusal) return null;
+
+  skillCronPending.shift();
+  queue.log('scheduler', `[skills] cron "${head.kind}" claimed open track boundary from queue`);
+  return runClaimedSkillCron(head.kind, head.speak, nowMs);
+}
+
 // The claim as the planner's pending speech, or null. `queuedAt` is when the
 // claim was TAKEN, not this tick, so the 20-minute pending bound
 // (PENDING_VOICE_MAX_AGE_MS) applies to a claim exactly as it does to a
@@ -1532,14 +1611,22 @@ export async function speakSkillCron(kind: string, air: TalkAir, speak: () => Pr
     await speak();
     return;
   }
+  const nowMs = Date.now();
+  pruneExpiredSkillCrons(nowMs);
   const refusal = skillCronTalkStandDownReason(
-    kind, air, skillCronTalkInFlight?.kind ?? null, queue.pendingVoiceTalk(), Date.now(),
+    kind, air, skillCronTalkInFlight?.kind ?? null, queue.pendingVoiceTalk(), nowMs,
   );
-  if (refusal) {
-    queue.log('scheduler', `[skills] cron "${kind}" stood down — ${refusal}`);
+  if (refusal || skillCronPending.length > 0) {
+    if (skillCronPending.some((entry) => entry.kind === kind)) {
+      queue.log('scheduler', `[skills] cron "${kind}" already queued for the next open track boundary`);
+      return;
+    }
+    skillCronPending.push({ kind, enqueuedAt: nowMs, speak });
+    const why = refusal || `waiting behind queued cron "${skillCronPending[0].kind}"`;
+    queue.log('scheduler', `[skills] cron "${kind}" queued for the next open track boundary — ${why}`);
     return;
   }
-  skillCronTalkInFlight = { kind, at: Date.now() };
+  skillCronTalkInFlight = { kind, at: nowMs };
   try {
     await withTalkAir(air, speak);
   } finally {
@@ -1576,7 +1663,7 @@ export function syncSkillCrons() {
       // Placement is read once, at the fire: speakSkillCron's boundary claim
       // and the scope announce() will see must agree.
       const air = scheduledTalkAir();
-      try {
+      const checkAndRun = async (): Promise<void> => {
         const gated = skillCronStandDownReason({
           voiceAllowed: autoVoiceAllowed(),      // station voice is off — music only
           programmeOnAir: programme.onAir(),      // a programme episode owns its talk moments
@@ -1602,12 +1689,38 @@ export function syncSkillCrons() {
           queue.log('scheduler', `[skills] cron "${cap.kind}" stood down — ${eligible.reason}`);
           return;
         }
-        await speakSkillCron(cap.kind, air, () =>
-          withTrace({ kind: 'segment' }, async () => {
-            const ctx = await prepareEpisodeContext(await getFullContext());
-            await runCapability(cap.kind, ctx, { automaticHostSpeech: true });
-          }),
+        await withTrace({ kind: 'segment' }, async () => {
+          const ctx = await prepareEpisodeContext(await getFullContext());
+          await runCapability(cap.kind, ctx, { automaticHostSpeech: true });
+        });
+      };
+      try {
+        // Check gates up front before claiming/queuing; re-check inside
+        // checkAndRun() if the fire waited in skillCronPending for a boundary.
+        const gated = skillCronStandDownReason({
+          voiceAllowed: autoVoiceAllowed(),
+          programmeOnAir: programme.onAir(),
+          djCallsAllowed: djCallsAllowed(),
+          optionalSegmentsAllowed: optionalSegmentsAllowed(),
+        });
+        if (gated) {
+          queue.log('scheduler', `[skills] cron "${cap.kind}" stood down — ${gated}`);
+          return;
+        }
+        const now = new Date();
+        const { host, guests } = settings.getOnAirRoster(now);
+        const eligible = skillCronEligibility(
+          cap,
+          settings.get().skills?.enabled || {},
+          host,
+          guests,
+          preparationSkillAt(await getFullContext()),
         );
+        if (!eligible.allowed) {
+          queue.log('scheduler', `[skills] cron "${cap.kind}" stood down — ${eligible.reason}`);
+          return;
+        }
+        await speakSkillCron(cap.kind, air, checkAndRun);
       } catch (err: any) {
         queue.log('error', `[skills] cron "${expr}" skill "${cap.kind}" failed: ${err.message}`);
       }
